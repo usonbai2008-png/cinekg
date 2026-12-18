@@ -295,7 +295,7 @@
   gap: 12px;
   margin-bottom: 8px;
 }
-.review__head > div {
+.review__head > div:not(.rating) {
   flex: 1;
   display: flex;
   flex-direction: column;
