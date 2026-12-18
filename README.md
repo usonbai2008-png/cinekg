@@ -16,7 +16,7 @@ npm run build      # продакшн-сборка
 
 **Демо-аккаунты:** админ `admin@cinekg.kg` / `admin123`, пользователь `user@cinekg.kg` / `user123`
 
-Ключи Supabase лежат в `.env` (файл не попадает в git). Для нового компьютера скопируй `.env.example` в `.env` и впиши `VITE_SUPABASE_URL` и `VITE_SUPABASE_KEY` (Supabase → Project Settings → API).
+Сайт подключается к базе Supabase проекта автоматически (адрес и публичный ключ прописаны в `services/supabase.ts`). Чтобы подключить свою базу, задай `VITE_SUPABASE_URL` и `VITE_SUPABASE_KEY` в `.env`.
 
 ### Реальные фильмы из TMDB
 Без ключа сайт работает на встроенных демо-фильмах. Чтобы подключить настоящие постеры, трейлеры и актёров:
@@ -30,7 +30,7 @@ npm run build      # продакшн-сборка
 
 1. Залей проект на GitHub.
 2. На https://vercel.com → **Add New Project** → выбери репозиторий (Vercel сам определит Vite).
-3. В **Settings → Environment Variables** добавь `VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY` (обязательно, значения из `.env`) и `VITE_TMDB_KEY` (по желанию остальные из `.env.example`).
+3. По желанию в **Settings → Environment Variables** добавь `VITE_TMDB_KEY` (настоящие фильмы) и остальные переменные из `.env.example`. База Supabase подключится и без настроек.
 4. Deploy. Файл `vercel.json` уже настроен, чтобы роуты React Router работали после перезагрузки страницы.
 
 ### Telegram-уведомления о заказах (бонус)
