@@ -1,8 +1,8 @@
 # 🎬 CineKG — онлайн-кинотеатр
 
-Финальный проект: сайт кинотеатра с бронированием мест в реальном времени, кинобаром, корзиной, оплатой, электронными билетами (QR) и админ-панелью.
+Финальный проект: сайт кинотеатра с **онлайн-просмотром фильмов**, покупкой билетов в зал с бронированием мест в реальном времени, кинобаром, корзиной, оплатой, электронными билетами (QR) и админ-панелью. Данные хранятся в базе **Supabase (PostgreSQL)**.
 
-**Стек:** React 19 · TypeScript · Vite · Redux Toolkit + RTK Query · React Router 7 · i18next (KG/RU/EN) · Framer Motion · Recharts · TMDB API
+**Стек:** React 19 · TypeScript · Vite · Redux Toolkit + RTK Query · React Router 7 · Supabase (PostgreSQL, Auth, Realtime) · i18next (KG/RU/EN) · Framer Motion · Recharts · TMDB API
 
 ---
 
@@ -14,7 +14,9 @@ npm run dev        # http://localhost:5173
 npm run build      # продакшн-сборка
 ```
 
-**Демо-админ:** `admin@cinekg.kg` / `admin123`
+**Демо-аккаунты:** админ `admin@cinekg.kg` / `admin123`, пользователь `user@cinekg.kg` / `user123`
+
+Ключи Supabase лежат в `.env` (файл не попадает в git). Для нового компьютера скопируй `.env.example` в `.env` и впиши `VITE_SUPABASE_URL` и `VITE_SUPABASE_KEY` (Supabase → Project Settings → API).
 
 ### Реальные фильмы из TMDB
 Без ключа сайт работает на встроенных демо-фильмах. Чтобы подключить настоящие постеры, трейлеры и актёров:
@@ -28,7 +30,7 @@ npm run build      # продакшн-сборка
 
 1. Залей проект на GitHub.
 2. На https://vercel.com → **Add New Project** → выбери репозиторий (Vercel сам определит Vite).
-3. В **Settings → Environment Variables** добавь `VITE_TMDB_KEY` (и по желанию остальные из `.env.example`).
+3. В **Settings → Environment Variables** добавь `VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY` (обязательно, значения из `.env`) и `VITE_TMDB_KEY` (по желанию остальные из `.env.example`).
 4. Deploy. Файл `vercel.json` уже настроен, чтобы роуты React Router работали после перезагрузки страницы.
 
 ### Telegram-уведомления о заказах (бонус)
@@ -43,8 +45,10 @@ npm run build      # продакшн-сборка
 
 | Требование | Где реализовано |
 |---|---|
+| **Онлайн-просмотр** | `pages/OnlinePage.tsx`, `pages/WatchPage.tsx`, свой плеер `components/online/VideoPlayer.tsx`: онлайн-билет 199 сом на 48 часов, перемотка, скорость, полный экран, горячие клавиши, «продолжить с того же места» (прогресс в базе) |
+| **База данных** | Supabase PostgreSQL: схема и правила доступа в `supabase/migrations/001_schema.sql`, начальные данные в `supabase/seed.sql`, клиент в `services/backend.ts` |
 | Корзина | `features/cart/cartSlice.ts`, `pages/CartPage.tsx` |
-| Бронь | `pages/BookingPage.tsx`, `components/booking/SeatMap.tsx` — схема зала, бронь места на 10 минут с таймером |
+| Бронь / покупка билета | `pages/BookingPage.tsx`, `components/booking/SeatMap.tsx` — схема зала, бронь места на 10 минут (серверная функция `hold_seat`, два человека не займут одно место) |
 | Регистрация / логин | `pages/LoginPage.tsx`, `pages/RegisterPage.tsx`, `features/auth/authSlice.ts` |
 | Заказ / купить / оформить заказ | `pages/CheckoutPage.tsx` → `pages/OrderSuccessPage.tsx` (билет с QR-кодом) |
 | Админ-панель | `/admin`: обзор, кинобар, заказы, пользователи |
@@ -60,8 +64,8 @@ npm run build      # продакшн-сборка
 | Отзывы / рейтинг | `components/reviews/*` — звёзды 1–5 и средний рейтинг |
 | Данные через API | TMDB API (`api/tmdb.ts`) через RTK Query (`app/api.ts`) |
 | **Дополнительно** | |
-| JWT Auth + Private Routes | `services/jwt.ts`, `routes/PrivateRoute.tsx` |
-| Role-based access | `<PrivateRoute role="admin" />`, назначение ролей в `/admin/users` |
+| JWT Auth + Private Routes | Supabase Auth выдаёт JWT, `features/auth/authSlice.ts`, `routes/PrivateRoute.tsx` |
+| Role-based access | `<PrivateRoute role="admin" />` в интерфейсе и правила RLS в базе (только админ меняет товары и статусы заказов) |
 | Пагинация | `components/ui/Pagination.tsx` (каталог и заказы в админке) |
 | Admin CRUD | товары кинобара, статусы заказов, роли |
 | Loading skeleton | `components/ui/Skeleton.tsx` |
@@ -72,7 +76,7 @@ npm run build      # продакшн-сборка
 | Оплата (демо) | форма карты с проверкой номера по алгоритму Луна |
 | **Бонусы** | |
 | Telegram-бот | `api/telegram.ts` |
-| Realtime | `hooks/useSeatLocks.ts`: открой бронь в двух вкладках, и места будут блокироваться в обеих вживую |
+| Realtime | Supabase Realtime в `hooks/useSeatLocks.ts`: открой один сеанс в двух браузерах под разными аккаунтами, и места блокируются у обоих вживую |
 
 ---
 
@@ -83,7 +87,7 @@ src/
 ├── api/            # TMDB + демо-данные
 ├── app/            # store, RTK Query api, типизированные хуки
 ├── features/       # Redux-слайсы: auth, cart, favorites, ui
-├── services/       # "бэкенд": пользователи, JWT, заказы, места, отзывы
+├── services/       # Supabase-клиент, запросы к базе, видео для онлайн-просмотра
 ├── hooks/          # useDebounce, useSeatLocks (realtime)
 ├── i18n/           # переводы ky / ru / en
 ├── components/     # ~45 компонентов: layout, ui, movies, booking, cart, admin...
@@ -93,18 +97,27 @@ src/
 └── utils/          # форматирование, валидация
 ```
 
-## 🔧 Как устроен «бэкенд»
+## 🗄 База данных (Supabase)
 
-`services/backend.ts` — это мини-сервер на localStorage: асинхронные функции с задержкой, проверка JWT и ролей. Компоненты обращаются к нему **только через RTK Query** (`app/api.ts`), поэтому его можно заменить на Firebase, MockAPI или свой Express + MongoDB, поменяв один файл и не трогая UI.
+Таблицы: `profiles` (роль admin/user), `products` (кинобар), `seat_locks` (бронь и проданные места), `orders`, `reviews`, `online_access` (купленный онлайн-доступ), `watch_progress` (где остановился зритель).
 
-**Идеи для развития:** Firebase Auth (вход через Google/GitHub) и Firestore `onSnapshot` для настоящего realtime между устройствами, Stripe Checkout, отправка билета на почту (EmailJS), чат-бот «посоветуй фильм».
+- **Безопасность:** на всех таблицах включён RLS. Пользователь видит только свои заказы и покупки, менять товары и статусы может только админ.
+- **Серверная логика** (PostgreSQL-функции): `hold_seat` атомарно держит место, `create_order` проверяет бронь, продаёт места, **сам пересчитывает сумму** по ценам из базы и выдаёт онлайн-доступ, `set_role` меняет роль.
+- **Регистрация:** при новом пользователе триггер создаёт профиль.
+
+> ⚠️ По умолчанию Supabase требует подтверждать почту при регистрации. Для демо выключи это: Supabase → Authentication → Sign In / Providers → Email → **Confirm email** (выкл).
+
+### Онлайн-просмотр
+Показывать коммерческие фильмы без лицензии нельзя, поэтому в демо каждому фильму подставляется один из открытых фильмов Blender Foundation (Sintel, Tears of Steel, Big Buck Bunny, Elephants Dream, лицензия CC BY). Источники лежат в `services/streams.ts`. В реальном сервисе там будет ссылка на лицензированный поток с вашего CDN.
+
+**Идеи для развития:** вход через Google/GitHub (включается в Supabase → Authentication → Providers), Stripe Checkout, отправка билета на почту, чат-бот «посоветуй фильм».
 
 ---
 
 ## 🎤 План презентации (5 минут)
 
 1. **Проблема и идея** (30 с): купить билет в кино в Бишкеке онлайн неудобно. CineKG позволяет выбрать фильм, место и попкорн за минуту.
-2. **Демо пользователя** (2 мин): главная → фильм → трейлер → сеанс → выбор мест (показать realtime в двух вкладках) → кинобар → корзина → оплата → билет с QR.
+2. **Демо пользователя** (2 мин): главная → фильм → трейлер → сеанс → выбор мест (показать realtime в двух браузерах) → кинобар → корзина → оплата → билет с QR. Затем «Смотреть онлайн» → оплата → плеер; закрыть и открыть снова, чтобы показать продолжение с того же места.
 3. **Фичи** (1 мин): поиск и фильтры, избранное, отзывы, KG/RU/EN, тема день/ночь, мобильная версия.
 4. **Админка** (1 мин): графики, CRUD товаров, статусы заказов, роли.
-5. **Техническая часть** (30 с): Redux Toolkit + RTK Query, JWT + приватные роуты, lazy loading, Error Boundary, деплой на Vercel.
+5. **Техническая часть** (30 с): Redux Toolkit + RTK Query, база Supabase (PostgreSQL + RLS + realtime), JWT + приватные роуты, lazy loading, Error Boundary, деплой на Vercel.

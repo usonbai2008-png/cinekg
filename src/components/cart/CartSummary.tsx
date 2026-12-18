@@ -10,6 +10,7 @@ export function CartSummary({ children }: { children?: ReactNode }) {
   const total = useAppSelector(selectCartTotal);
   const tickets = items.filter((i) => i.kind === 'ticket');
   const snacks = items.filter((i) => i.kind === 'snack');
+  const online = items.filter((i) => i.kind === 'online');
 
   return (
     <aside className="summary card">
@@ -21,6 +22,12 @@ export function CartSummary({ children }: { children?: ReactNode }) {
             <b>{money(tickets.reduce((s, i) => s + i.price, 0), t)}</b>
           </li>
         )}
+        {online.map((o) => (
+          <li key={o.key}>
+            <span>{t('online.ticket')}: {o.movieTitle}</span>
+            <b>{money(o.price, t)}</b>
+          </li>
+        ))}
         {snacks.map((s) => (
           <li key={s.key}>
             <span>{s.name} × {s.qty}</span>

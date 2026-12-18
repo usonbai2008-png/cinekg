@@ -26,6 +26,7 @@ export default function CheckoutPage() {
 
   const [form, setForm] = useState({ name: user.name, phone: '+996 ', email: user.email, card: '', expiry: '', cvc: '' });
   const [payment, setPayment] = useState<'card' | 'cash'>('card');
+  const hasOnline = items.some((i) => i.kind === 'online'); // онлайн-просмотр — только картой
   const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
   const placed = useRef(false);
 
@@ -86,7 +87,7 @@ export default function CheckoutPage() {
               <button type="button" className={`pay-option ${payment === 'card' ? 'active' : ''}`} onClick={() => setPayment('card')}>
                 <CreditCard /> {t('checkout.card')}
               </button>
-              <button type="button" className={`pay-option ${payment === 'cash' ? 'active' : ''}`} onClick={() => setPayment('cash')}>
+              <button type="button" className={`pay-option ${payment === 'cash' ? 'active' : ''}`} onClick={() => setPayment('cash')} disabled={hasOnline} title={hasOnline ? t('errors.onlineCardOnly') : undefined}>
                 <Wallet /> {t('checkout.cash')}
               </button>
             </div>

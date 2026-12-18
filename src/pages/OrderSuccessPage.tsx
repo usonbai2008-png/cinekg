@@ -2,7 +2,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, MonitorPlay } from 'lucide-react';
 import { useMyOrdersQuery } from '../app/api';
 import type { Order } from '../types';
 import { Loader } from '../components/ui/Loader';
@@ -19,6 +19,7 @@ export default function OrderSuccessPage() {
   if (!order) return <div className="container page"><p className="muted">404</p></div>;
 
   const tickets = order.items.filter((i) => i.kind === 'ticket');
+  const online = order.items.filter((i) => i.kind === 'online');
 
   return (
     <div className="container page success">
@@ -26,7 +27,7 @@ export default function OrderSuccessPage() {
         <CheckCircle2 size={64} />
       </motion.div>
       <h1 className="page-title">{t('checkout.successTitle')}</h1>
-      <p className="muted">{t('checkout.successText')}</p>
+      <p className="muted">{tickets.length ? t('checkout.successText') : t('online.successText')}</p>
 
       <motion.div className="ticket" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
         <div className="ticket__main">
@@ -39,6 +40,12 @@ export default function OrderSuccessPage() {
               </span>
             </div>
           ))}
+          {online.map((o) => (
+            <div key={o.key} className="ticket__line ticket__line--online">
+              <b><MonitorPlay size={16} /> {o.movieTitle}</b>
+              <Link to={`/watch/${o.movieId}`} className="btn btn--primary btn--sm">{t('online.watchNow')}</Link>
+            </div>
+          ))}
           {order.items.filter((i) => i.kind === 'snack').map((s) => (
             <div key={s.key} className="ticket__line"><span>🍿 {s.kind === 'snack' && s.name} × {s.qty}</span></div>
           ))}
@@ -47,9 +54,9 @@ export default function OrderSuccessPage() {
             <b>{money(order.total, t)}</b>
           </div>
         </div>
-        <div className="ticket__qr">
+        {tickets.length > 0 && <div className="ticket__qr">
           <QRCodeSVG value={JSON.stringify({ order: order.id, seats: tickets.map((x) => x.seat) })} size={150} bgColor="transparent" fgColor="currentColor" />
-        </div>
+        </div>}
       </motion.div>
 
       <div className="hero__actions center-row">

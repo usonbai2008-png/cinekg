@@ -1,237 +1,228 @@
-// "Сервер" приложения: авторизация, товары кинобара, заказы, отзывы, места в зале.
-import type { Order, OrderStatus, Product, Review, SeatLock, User } from '../types';
-import { ApiError, read, uid, wait, write } from './db';
-import { createToken, verifyToken } from './jwt';
+// Бэкенд приложения на Supabase (PostgreSQL).
+// Авторизация — Supabase Auth (настоящий JWT), права — правила RLS в базе,
+// критичная логика (бронь мест, оформление заказа, смена роли) — серверные функции (RPC).
+// Схема: supabase/migrations/001_schema.sql
+import type { AuthError, PostgrestError } from '@supabase/supabase-js';
+import type { OnlineAccess, Order, OrderStatus, Product, Review, SeatLock, User, WatchProgress } from '../types';
+import { supabase } from './supabase';
 
-interface StoredUser extends User {
-  passwordHash: string;
+export const ONLINE_PRICE = 199; // сом за 48 часов (то же значение в функции create_order)
+export const ONLINE_HOURS = 48;
+
+// Ошибки базы → короткий код для переводов (errors.<code>)
+const KNOWN = ['seatTaken', 'holdExpired', 'forbidden', 'unauthorized', 'emptyCart', 'onlineCardOnly', 'productMissing'];
+function fail(e: PostgrestError | AuthError | Error): never {
+  const msg = e.message ?? '';
+  const known = KNOWN.find((k) => msg.includes(k));
+  if (known) throw new Error(known);
+  if (/invalid login credentials/i.test(msg)) throw new Error('badCredentials');
+  if (/already registered|already exists/i.test(msg)) throw new Error('emailTaken');
+  if (/email not confirmed/i.test(msg)) throw new Error('emailNotConfirmed');
+  if (/row-level security|permission denied/i.test(msg)) throw new Error('forbidden');
+  if (/rate limit/i.test(msg)) throw new Error('rateLimit');
+  console.error(e);
+  throw new Error('unknown');
 }
 
-// демо-хеш пароля (на настоящем сервере — bcrypt)
-const hash = (p: string) => btoa(unescape(encodeURIComponent('salt:' + p)));
+// ---------- Преобразование строк базы (snake_case) в типы приложения ----------
+type Row = Record<string, unknown>;
+const toUser = (r: Row): User => ({ id: r.id as string, name: r.name as string, email: r.email as string, role: r.role as User['role'], createdAt: r.created_at as string });
+const toOrder = (r: Row): Order => ({
+  id: r.id as string,
+  userId: (r.user_id as string) ?? '',
+  customer: r.customer as Order['customer'],
+  items: r.items as Order['items'],
+  total: r.total as number,
+  payment: r.payment as Order['payment'],
+  status: r.status as OrderStatus,
+  createdAt: r.created_at as string,
+});
+const toReview = (r: Row): Review => ({
+  id: r.id as string,
+  movieId: r.movie_id as number,
+  userId: r.user_id as string,
+  userName: r.user_name as string,
+  rating: r.rating as number,
+  text: r.text as string,
+  createdAt: r.created_at as string,
+});
+const toAccess = (r: Row): OnlineAccess => ({
+  movieId: r.movie_id as number,
+  movieTitle: r.movie_title as string,
+  poster: r.poster as string,
+  expiresAt: r.expires_at as string,
+  orderId: (r.order_id as string) ?? null,
+});
 
-const HOLD_MINUTES = 10;
-
-// ---------- Начальные данные ----------
-const seedProducts: Product[] = [
-  { id: 'p1', name: 'Попкорн солёный L', description: 'Классика кинотеатра, большое ведро', price: 290, category: 'popcorn', image: 'https://images.unsplash.com/photo-1578849278619-e73505e9610f?w=600' },
-  { id: 'p2', name: 'Попкорн карамельный M', description: 'Хрустящая карамель', price: 260, category: 'popcorn', image: 'https://images.unsplash.com/photo-1585647347483-22b66260dfff?w=600' },
-  { id: 'p3', name: 'Кола 0.5', description: 'Со льдом', price: 120, category: 'drinks', image: 'https://images.unsplash.com/photo-1554866585-cd94860890b7?w=600' },
-  { id: 'p4', name: 'Лимонад тархун', description: 'Домашний, 0.4 л', price: 150, category: 'drinks', image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=600' },
-  { id: 'p5', name: 'Комбо "Свидание"', description: '2 колы + большой попкорн', price: 490, category: 'combo', image: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600' },
-  { id: 'p6', name: 'Комбо "Семья"', description: '4 напитка + 2 попкорна + начос', price: 990, category: 'combo', image: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=600' },
-  { id: 'p7', name: 'Начос с сыром', description: 'Соус чеддер', price: 220, category: 'sweets', image: 'https://images.unsplash.com/photo-1513456852971-30c0b8199d4d?w=600' },
-  { id: 'p8', name: 'M&M\'s', description: 'Арахис, 90 г', price: 140, category: 'sweets', image: 'https://images.unsplash.com/photo-1581798459219-318e76aecc7b?w=600' },
-];
-
-function seed() {
-  if (!read<StoredUser[] | null>('users', null)) {
-    write<StoredUser[]>('users', [
-      { id: 'admin', name: 'Admin', email: 'admin@cinekg.kg', role: 'admin', createdAt: new Date().toISOString(), passwordHash: hash('admin123') },
-    ]);
-  }
-  if (!read<Product[] | null>('products', null)) write('products', seedProducts);
-  if (!read<Order[] | null>('orders', null)) write('orders', demoOrders());
-}
-
-// Немного заказов за последние дни, чтобы графики в админке не были пустыми
-function demoOrders(): Order[] {
-  const list: Order[] = [];
-  for (let d = 13; d >= 1; d--) {
-    const n = 1 + ((d * 7) % 4);
-    for (let i = 0; i < n; i++) {
-      const date = new Date(Date.now() - d * 86400000 - i * 3600000);
-      const tickets = 1 + ((d + i) % 3);
-      const total = tickets * 350 + ((d * i) % 3) * 290;
-      list.push({
-        id: uid(),
-        userId: 'demo',
-        customer: { name: 'Demo', phone: '+996 555 000 000', email: 'demo@cinekg.kg' },
-        items: [],
-        total,
-        payment: i % 2 ? 'cash' : 'card',
-        status: 'done',
-        createdAt: date.toISOString(),
-      });
-    }
-  }
-  return list;
-}
-
-seed();
-
-const strip = ({ passwordHash: _p, ...u }: StoredUser): User => u;
-
-function requireUser(token: string | null) {
-  const p = verifyToken(token);
-  if (!p) throw new ApiError('unauthorized');
-  return p;
-}
-function requireAdmin(token: string | null) {
-  const p = requireUser(token);
-  if (p.role !== 'admin') throw new ApiError('forbidden');
-  return p;
+async function uidOrFail() {
+  const { data } = await supabase.auth.getSession();
+  const id = data.session?.user.id;
+  if (!id) throw new Error('unauthorized');
+  return id;
 }
 
 // ---------- AUTH ----------
+export async function getProfile(id: string): Promise<User> {
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', id).single();
+  if (error) fail(error);
+  return toUser(data);
+}
+
 export async function register(name: string, email: string, password: string) {
-  await wait();
-  const users = read<StoredUser[]>('users', []);
-  if (users.some((u) => u.email.toLowerCase() === email.toLowerCase())) throw new ApiError('emailTaken');
-  const user: StoredUser = { id: uid(), name, email, role: 'user', createdAt: new Date().toISOString(), passwordHash: hash(password) };
-  write('users', [...users, user]);
-  return { user: strip(user), token: createToken({ sub: user.id, role: user.role, name, email }) };
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { name } } });
+  if (error) fail(error);
+  // Если в Supabase включено подтверждение почты, сессии ещё нет
+  if (!data.session) throw new Error('confirmEmail');
+  return { token: data.session.access_token, user: await getProfile(data.session.user.id) };
 }
 
 export async function login(email: string, password: string) {
-  await wait();
-  const user = read<StoredUser[]>('users', []).find((u) => u.email.toLowerCase() === email.toLowerCase());
-  if (!user || user.passwordHash !== hash(password)) throw new ApiError('badCredentials');
-  return { user: strip(user), token: createToken({ sub: user.id, role: user.role, name: user.name, email: user.email }) };
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) fail(error);
+  return { token: data.session.access_token, user: await getProfile(data.user.id) };
 }
 
-export function me(token: string | null): User | null {
-  const p = verifyToken(token);
-  if (!p) return null;
-  const u = read<StoredUser[]>('users', []).find((x) => x.id === p.sub);
-  return u ? strip(u) : null;
+export async function restoreSession() {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) return null;
+  try {
+    return { token: data.session.access_token, user: await getProfile(data.session.user.id) };
+  } catch {
+    return null;
+  }
 }
 
-export async function getUsers(token: string | null) {
-  requireAdmin(token);
-  await wait(200);
-  return read<StoredUser[]>('users', []).map(strip);
+export async function logout() {
+  await supabase.auth.signOut();
 }
 
-export async function setRole(token: string | null, userId: string, role: User['role']) {
-  const admin = requireAdmin(token);
-  if (admin.sub === userId) throw new ApiError('forbidden');
-  write('users', read<StoredUser[]>('users', []).map((u) => (u.id === userId ? { ...u, role } : u)));
+export async function getUsers() {
+  const { data, error } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
+  if (error) fail(error);
+  return data.map(toUser);
+}
+
+export async function setRole(userId: string, role: User['role']) {
+  const { error } = await supabase.rpc('set_role', { p_user: userId, p_role: role });
+  if (error) fail(error);
 }
 
 // ---------- PRODUCTS (кинобар) ----------
-export async function getProducts() {
-  await wait(300);
-  return read<Product[]>('products', []);
+export async function getProducts(): Promise<Product[]> {
+  const { data, error } = await supabase.from('products').select('id,name,description,price,image,category').order('created_at');
+  if (error) fail(error);
+  return data as Product[];
 }
 
-export async function saveProduct(token: string | null, product: Omit<Product, 'id'> & { id?: string }) {
-  requireAdmin(token);
-  await wait();
-  const list = read<Product[]>('products', []);
-  if (product.id) {
-    write('products', list.map((p) => (p.id === product.id ? (product as Product) : p)));
-    return product as Product;
-  }
-  const created = { ...product, id: uid() } as Product;
-  write('products', [created, ...list]);
-  return created;
+export async function saveProduct(product: Omit<Product, 'id'> & { id?: string }) {
+  const { id, ...fields } = product;
+  const query = id ? supabase.from('products').update(fields).eq('id', id) : supabase.from('products').insert(fields);
+  const { data, error } = await query.select('id,name,description,price,image,category').single();
+  if (error) fail(error);
+  return data as Product;
 }
 
-export async function deleteProduct(token: string | null, id: string) {
-  requireAdmin(token);
-  await wait();
-  write('products', read<Product[]>('products', []).filter((p) => p.id !== id));
+export async function deleteProduct(id: string) {
+  const { error } = await supabase.from('products').delete().eq('id', id);
+  if (error) fail(error);
 }
 
 // ---------- SEATS (бронь мест) ----------
-type SeatMap = Record<string, Record<string, SeatLock>>;
-
-function activeLocks(sessionId: string) {
-  const all = read<SeatMap>('seats', {});
+export async function getSeatLocks(sessionId: string): Promise<Record<string, SeatLock>> {
+  const { data, error } = await supabase.from('seat_locks').select('seat,status,user_id,until').eq('session_id', sessionId);
+  if (error) fail(error);
   const now = Date.now();
-  const locks = all[sessionId] ?? {};
-  return Object.fromEntries(Object.entries(locks).filter(([, l]) => l.status === 'sold' || l.until > now));
+  const res: Record<string, SeatLock> = {};
+  for (const r of data) {
+    const until = r.until ? new Date(r.until).getTime() : 0;
+    if (r.status === 'sold' || until > now) res[r.seat] = { status: r.status, userId: r.user_id ?? '', until };
+  }
+  return res;
 }
 
-export function getSeatLocks(sessionId: string): Record<string, SeatLock> {
-  return activeLocks(sessionId);
+export async function holdSeat(sessionId: string, seat: string) {
+  const { error } = await supabase.rpc('hold_seat', { p_session: sessionId, p_seat: seat });
+  if (error) fail(error);
 }
 
-export function holdSeat(token: string | null, sessionId: string, seat: string) {
-  const p = requireUser(token);
-  const all = read<SeatMap>('seats', {});
-  const locks = activeLocks(sessionId);
-  const cur = locks[seat];
-  if (cur && cur.userId !== p.sub) throw new ApiError('seatTaken');
-  locks[seat] = { status: 'held', userId: p.sub, until: Date.now() + HOLD_MINUTES * 60000 };
-  write('seats', { ...all, [sessionId]: locks });
-  return locks[seat];
+export async function releaseSeat(sessionId: string, seat: string) {
+  const { error } = await supabase.rpc('release_seat', { p_session: sessionId, p_seat: seat });
+  if (error) fail(error);
 }
 
-export function releaseSeat(token: string | null, sessionId: string, seat: string) {
-  const p = verifyToken(token);
-  const all = read<SeatMap>('seats', {});
-  const locks = activeLocks(sessionId);
-  if (locks[seat]?.status === 'held' && (!p || locks[seat].userId === p.sub)) delete locks[seat];
-  write('seats', { ...all, [sessionId]: locks });
+// Realtime: колбэк срабатывает, когда кто-то занимает/освобождает место в этом сеансе
+export function subscribeSeats(sessionId: string, onChange: () => void) {
+  const channel = supabase
+    .channel(`seats:${sessionId}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'seat_locks', filter: `session_id=eq.${sessionId}` }, onChange)
+    .subscribe();
+  return () => {
+    supabase.removeChannel(channel);
+  };
 }
 
 // ---------- ORDERS ----------
-export async function createOrder(token: string | null, data: Pick<Order, 'customer' | 'items' | 'payment'>) {
-  const p = requireUser(token);
-  await wait(700);
-  const all = read<SeatMap>('seats', {});
-  // проверяем, что все места ещё наши
-  for (const it of data.items) {
-    if (it.kind !== 'ticket') continue;
-    const lock = activeLocks(it.sessionId)[it.seat];
-    if (!lock || lock.userId !== p.sub) throw new ApiError('holdExpired');
-  }
-  // помечаем места проданными (накапливаем изменения в `all`, чтобы не затереть соседние места)
-  for (const it of data.items) {
-    if (it.kind !== 'ticket') continue;
-    all[it.sessionId] = { ...(all[it.sessionId] ?? {}), [it.seat]: { status: 'sold', userId: p.sub, until: 0 } };
-  }
-  write('seats', all);
-  const order: Order = {
-    id: uid().toUpperCase().slice(0, 8),
-    userId: p.sub,
-    ...data,
-    total: data.items.reduce((s, i) => s + i.price * i.qty, 0),
-    status: data.payment === 'card' ? 'paid' : 'new',
-    createdAt: new Date().toISOString(),
-  };
-  write('orders', [order, ...read<Order[]>('orders', [])]);
-  return order;
+export async function createOrder(data: Pick<Order, 'customer' | 'items' | 'payment'>) {
+  const { data: row, error } = await supabase.rpc('create_order', { p_customer: data.customer, p_items: data.items, p_payment: data.payment });
+  if (error) fail(error);
+  return toOrder(row as Row);
 }
 
-export async function getMyOrders(token: string | null) {
-  const p = requireUser(token);
-  await wait(300);
-  return read<Order[]>('orders', []).filter((o) => o.userId === p.sub);
+export async function getMyOrders() {
+  const uid = await uidOrFail();
+  const { data, error } = await supabase.from('orders').select('*').eq('user_id', uid).order('created_at', { ascending: false });
+  if (error) fail(error);
+  return data.map(toOrder);
 }
 
-export async function getAllOrders(token: string | null) {
-  requireAdmin(token);
-  await wait(300);
-  return read<Order[]>('orders', []);
+export async function getAllOrders() {
+  const { data, error } = await supabase.from('orders').select('*').order('created_at', { ascending: false });
+  if (error) fail(error);
+  return data.map(toOrder);
 }
 
-export async function setOrderStatus(token: string | null, id: string, status: OrderStatus) {
-  requireAdmin(token);
-  await wait(200);
-  write('orders', read<Order[]>('orders', []).map((o) => (o.id === id ? { ...o, status } : o)));
+export async function setOrderStatus(id: string, status: OrderStatus) {
+  const { error } = await supabase.from('orders').update({ status }).eq('id', id);
+  if (error) fail(error);
 }
 
 // ---------- REVIEWS ----------
 export async function getReviews(movieId: number) {
-  await wait(250);
-  return read<Review[]>('reviews', []).filter((r) => r.movieId === movieId);
+  const { data, error } = await supabase.from('reviews').select('*').eq('movie_id', movieId).order('created_at', { ascending: false });
+  if (error) fail(error);
+  return data.map(toReview);
 }
 
-export async function addReview(token: string | null, movieId: number, rating: number, text: string) {
-  const p = requireUser(token);
-  await wait();
-  const review: Review = { id: uid(), movieId, userId: p.sub, userName: p.name, rating, text, createdAt: new Date().toISOString() };
-  write('reviews', [review, ...read<Review[]>('reviews', [])]);
-  return review;
+export async function addReview(movieId: number, userName: string, rating: number, text: string) {
+  const { data, error } = await supabase.from('reviews').insert({ movie_id: movieId, user_name: userName, rating, text }).select().single();
+  if (error) fail(error);
+  return toReview(data);
 }
 
-export async function deleteReview(token: string | null, id: string) {
-  const p = requireUser(token);
-  const list = read<Review[]>('reviews', []);
-  const r = list.find((x) => x.id === id);
-  if (!r || (r.userId !== p.sub && p.role !== 'admin')) throw new ApiError('forbidden');
-  write('reviews', list.filter((x) => x.id !== id));
+export async function deleteReview(id: string) {
+  const { error } = await supabase.from('reviews').delete().eq('id', id);
+  if (error) fail(error);
+}
+
+// ---------- ONLINE (просмотр на сайте) ----------
+export async function getMyAccess() {
+  await uidOrFail();
+  const { data, error } = await supabase.from('online_access').select('*').order('created_at', { ascending: false });
+  if (error) fail(error);
+  return data.map(toAccess);
+}
+
+export async function getMyProgress(): Promise<WatchProgress[]> {
+  await uidOrFail();
+  const { data, error } = await supabase.from('watch_progress').select('*').order('updated_at', { ascending: false });
+  if (error) fail(error);
+  return data.map((r) => ({ movieId: r.movie_id, position: r.position, duration: r.duration, updatedAt: r.updated_at }));
+}
+
+export async function saveProgress(movieId: number, position: number, duration: number) {
+  const user_id = await uidOrFail();
+  const { error } = await supabase
+    .from('watch_progress')
+    .upsert({ user_id, movie_id: movieId, position, duration, updated_at: new Date().toISOString() });
+  if (error) fail(error);
 }

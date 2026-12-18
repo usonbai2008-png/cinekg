@@ -1,26 +1,31 @@
-// Realtime-подписка на места сеанса.
-// Событие `storage` срабатывает, когда другая вкладка меняет localStorage —
-// откройте сайт в двух вкладках и увидите, как места блокируются вживую.
-// При переходе на Firebase здесь будет onSnapshot(), а на Socket.io — socket.on('seats').
+// Realtime-подписка на места сеанса через Supabase Realtime (postgres_changes).
+// Откройте сеанс в двух браузерах под разными аккаунтами — места блокируются вживую.
 import { useCallback, useEffect, useState } from 'react';
-import { getSeatLocks } from '../services/backend';
-import { isDbKey } from '../services/db';
+import { getSeatLocks, subscribeSeats } from '../services/backend';
 import type { SeatLock } from '../types';
 
 export function useSeatLocks(sessionId: string) {
-  const [locks, setLocks] = useState<Record<string, SeatLock>>(() => getSeatLocks(sessionId));
-  const refresh = useCallback(() => setLocks(getSeatLocks(sessionId)), [sessionId]);
+  const [locks, setLocks] = useState<Record<string, SeatLock>>({});
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(async () => {
+    try {
+      setLocks(await getSeatLocks(sessionId));
+    } finally {
+      setLoading(false);
+    }
+  }, [sessionId]);
 
   useEffect(() => {
+    setLoading(true);
     refresh();
-    const onStorage = (e: StorageEvent) => isDbKey(e.key, 'seats') && refresh();
-    window.addEventListener('storage', onStorage);
-    const timer = setInterval(refresh, 15000); // снимаем истёкшие брони
+    const unsubscribe = subscribeSeats(sessionId, refresh);
+    const timer = setInterval(refresh, 30000); // снимаем истёкшие брони
     return () => {
-      window.removeEventListener('storage', onStorage);
+      unsubscribe();
       clearInterval(timer);
     };
-  }, [refresh]);
+  }, [sessionId, refresh]);
 
-  return { locks, refresh };
+  return { locks, loading, refresh };
 }

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 import { LayoutDashboard, LogOut, User as UserIcon } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
-import { logout } from '../../features/auth/authSlice';
+import { logoutThunk } from '../../features/auth/authSlice';
 
 export function UserMenu() {
   const { t } = useTranslation();
@@ -50,7 +50,7 @@ export function UserMenu() {
             )}
             <button
               onClick={() => {
-                dispatch(logout());
+                dispatch(logoutThunk());
                 navigate('/');
               }}
             >

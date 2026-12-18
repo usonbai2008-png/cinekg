@@ -1,25 +1,25 @@
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { Minus, Plus, Ticket, Trash2 } from 'lucide-react';
-import { useAppDispatch, useAppSelector } from '../../app/hooks';
+import { MonitorPlay, Minus, Plus, Ticket, Trash2 } from 'lucide-react';
+import { useAppDispatch } from '../../app/hooks';
 import { changeQty, removeItem } from '../../features/cart/cartSlice';
 import { releaseSeat } from '../../services/backend';
+import { ONLINE_HOURS } from '../../services/backend';
 import type { CartItem } from '../../types';
 import { dayLabel, money, seatText } from '../../utils/format';
 
 export function CartItemRow({ item }: { item: CartItem }) {
   const { t, i18n } = useTranslation();
   const dispatch = useAppDispatch();
-  const token = useAppSelector((s) => s.auth.token);
 
   const remove = () => {
-    if (item.kind === 'ticket') releaseSeat(token, item.sessionId, item.seat); // освобождаем место
+    if (item.kind === 'ticket') releaseSeat(item.sessionId, item.seat).catch(() => {}); // освобождаем место
     dispatch(removeItem(item.key));
   };
 
   return (
     <motion.li className="cart-item card" layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -40 }}>
-      <img src={item.kind === 'ticket' ? item.poster : item.image} alt="" className={item.kind === 'ticket' ? 'cart-item__poster' : 'cart-item__img'} />
+      <img src={item.kind === 'snack' ? item.image : item.poster} alt="" className={item.kind === 'snack' ? 'cart-item__img' : 'cart-item__poster'} />
       <div className="cart-item__info">
         {item.kind === 'ticket' ? (
           <>
@@ -28,6 +28,12 @@ export function CartItemRow({ item }: { item: CartItem }) {
             <span className="muted">
               {dayLabel(item.date, i18n.language, t)}, {item.time} · {t('movie.hall', { n: item.hall })} · {seatText(item.seat, t)}
             </span>
+          </>
+        ) : item.kind === 'online' ? (
+          <>
+            <span className="chip chip--accent chip--xs"><MonitorPlay size={12} /> {t('online.ticket')}</span>
+            <b>{item.movieTitle}</b>
+            <span className="muted">{t('online.cartHint', { n: ONLINE_HOURS })}</span>
           </>
         ) : (
           <>

@@ -1,5 +1,5 @@
 import { createSelector, createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { CartItem, Product, TicketItem } from '../../types';
+import type { CartItem, OnlineItem, Product, TicketItem } from '../../types';
 import type { RootState } from '../../app/store';
 
 const KEY = 'cinekg:cart';
@@ -24,6 +24,10 @@ const cartSlice = createSlice({
       if (ex) ex.qty += 1;
       else state.items.push({ kind: 'snack', key: payload.id, productId: payload.id, name: payload.name, image: payload.image, price: payload.price, qty: 1 });
     },
+    addOnline(state, { payload }: PayloadAction<Omit<OnlineItem, 'kind' | 'key' | 'qty'>>) {
+      const key = `online:${payload.movieId}`;
+      if (!state.items.some((i) => i.key === key)) state.items.push({ ...payload, kind: 'online', key, qty: 1 });
+    },
     changeQty(state, { payload }: PayloadAction<{ key: string; delta: number }>) {
       const it = state.items.find((i) => i.key === payload.key);
       if (it && it.kind === 'snack') {
@@ -39,7 +43,7 @@ const cartSlice = createSlice({
   },
 });
 
-export const { addTicket, addSnack, changeQty, removeItem, clearCart } = cartSlice.actions;
+export const { addTicket, addSnack, addOnline, changeQty, removeItem, clearCart } = cartSlice.actions;
 export default cartSlice.reducer;
 export const CART_KEY = KEY;
 

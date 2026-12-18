@@ -2,7 +2,7 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 import * as tmdb from '../api/tmdb';
 import * as backend from '../services/backend';
-import type { Genre, Movie, MovieDetails, MoviePage, MovieQuery, Order, OrderStatus, Product, Review, User } from '../types';
+import type { Genre, Movie, MovieDetails, MoviePage, MovieQuery, OnlineAccess, Order, OrderStatus, Product, Review, User, WatchProgress } from '../types';
 
 type ApiErr = { code: string };
 
@@ -15,12 +15,12 @@ async function run<T>(fn: () => Promise<T>): Promise<{ data: T } | { error: ApiE
   }
 }
 
-const tokenOf = (getState: () => unknown) => (getState() as { auth: { token: string | null } }).auth.token;
+const userName = (getState: () => unknown) => (getState() as { auth: { user: User | null } }).auth.user?.name ?? '';
 
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: fakeBaseQuery<ApiErr>(),
-  tagTypes: ['Product', 'Order', 'Review', 'User'],
+  tagTypes: ['Product', 'Order', 'Review', 'User', 'Access', 'Progress'],
   endpoints: (b) => ({
     // ---------- Фильмы (TMDB) ----------
     trending: b.query<Movie[], string>({ queryFn: (lang) => run(() => tmdb.fetchTrending(lang)) }),
@@ -38,29 +38,29 @@ export const api = createApi({
       providesTags: ['Product'],
     }),
     saveProduct: b.mutation<Product, Omit<Product, 'id'> & { id?: string }>({
-      queryFn: (p, { getState }) => run(() => backend.saveProduct(tokenOf(getState), p)),
+      queryFn: (p) => run(() => backend.saveProduct(p)),
       invalidatesTags: ['Product'],
     }),
     deleteProduct: b.mutation<void, string>({
-      queryFn: (id, { getState }) => run(() => backend.deleteProduct(tokenOf(getState), id)),
+      queryFn: (id) => run(() => backend.deleteProduct(id)),
       invalidatesTags: ['Product'],
     }),
 
     // ---------- Заказы ----------
     myOrders: b.query<Order[], void>({
-      queryFn: (_, { getState }) => run(() => backend.getMyOrders(tokenOf(getState))),
+      queryFn: () => run(backend.getMyOrders),
       providesTags: ['Order'],
     }),
     allOrders: b.query<Order[], void>({
-      queryFn: (_, { getState }) => run(() => backend.getAllOrders(tokenOf(getState))),
+      queryFn: () => run(backend.getAllOrders),
       providesTags: ['Order'],
     }),
     createOrder: b.mutation<Order, Pick<Order, 'customer' | 'items' | 'payment'>>({
-      queryFn: (data, { getState }) => run(() => backend.createOrder(tokenOf(getState), data)),
-      invalidatesTags: ['Order'],
+      queryFn: (data) => run(() => backend.createOrder(data)),
+      invalidatesTags: ['Order', 'Access'],
     }),
     setOrderStatus: b.mutation<void, { id: string; status: OrderStatus }>({
-      queryFn: ({ id, status }, { getState }) => run(() => backend.setOrderStatus(tokenOf(getState), id, status)),
+      queryFn: ({ id, status }) => run(() => backend.setOrderStatus(id, status)),
       invalidatesTags: ['Order'],
     }),
 
@@ -70,21 +70,35 @@ export const api = createApi({
       providesTags: (_r, _e, id) => [{ type: 'Review', id }],
     }),
     addReview: b.mutation<Review, { movieId: number; rating: number; text: string }>({
-      queryFn: ({ movieId, rating, text }, { getState }) => run(() => backend.addReview(tokenOf(getState), movieId, rating, text)),
+      queryFn: ({ movieId, rating, text }, { getState }) => run(() => backend.addReview(movieId, userName(getState), rating, text)),
       invalidatesTags: (_r, _e, a) => [{ type: 'Review', id: a.movieId }],
     }),
     deleteReview: b.mutation<void, { id: string; movieId: number }>({
-      queryFn: ({ id }, { getState }) => run(async () => backend.deleteReview(tokenOf(getState), id)),
+      queryFn: ({ id }) => run(() => backend.deleteReview(id)),
       invalidatesTags: (_r, _e, a) => [{ type: 'Review', id: a.movieId }],
+    }),
+
+    // ---------- Онлайн-просмотр ----------
+    myAccess: b.query<OnlineAccess[], void>({
+      queryFn: () => run(backend.getMyAccess),
+      providesTags: ['Access'],
+    }),
+    myProgress: b.query<WatchProgress[], void>({
+      queryFn: () => run(backend.getMyProgress),
+      providesTags: ['Progress'],
+    }),
+    saveProgress: b.mutation<void, { movieId: number; position: number; duration: number }>({
+      queryFn: ({ movieId, position, duration }) => run(() => backend.saveProgress(movieId, position, duration)),
+      invalidatesTags: ['Progress'],
     }),
 
     // ---------- Пользователи (админ) ----------
     users: b.query<User[], void>({
-      queryFn: (_, { getState }) => run(() => backend.getUsers(tokenOf(getState))),
+      queryFn: () => run(backend.getUsers),
       providesTags: ['User'],
     }),
     setRole: b.mutation<void, { id: string; role: User['role'] }>({
-      queryFn: ({ id, role }, { getState }) => run(async () => backend.setRole(tokenOf(getState), id, role)),
+      queryFn: ({ id, role }) => run(() => backend.setRole(id, role)),
       invalidatesTags: ['User'],
     }),
   }),
@@ -107,4 +121,7 @@ export const {
   useDeleteReviewMutation,
   useUsersQuery,
   useSetRoleMutation,
+  useMyAccessQuery,
+  useMyProgressQuery,
+  useSaveProgressMutation,
 } = api;

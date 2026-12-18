@@ -8,6 +8,7 @@ import { FavoriteButton } from '../components/movies/FavoriteButton';
 import { TrailerModal } from '../components/movies/TrailerModal';
 import { CastList } from '../components/movies/CastList';
 import { SessionPicker } from '../components/movies/SessionPicker';
+import { WatchButton } from '../components/online/WatchButton';
 import { ReviewForm } from '../components/reviews/ReviewForm';
 import { ReviewList } from '../components/reviews/ReviewList';
 import { ErrorMessage } from '../components/ui/ErrorMessage';
@@ -66,6 +67,7 @@ export default function MovieDetailsPage() {
               <button className="btn btn--primary btn--lg" onClick={scrollToSessions}>
                 <Ticket size={18} /> {t('hero.buy')}
               </button>
+              <WatchButton movie={movie} />
               <button className="btn btn--glass btn--lg" onClick={() => setTrailer(true)}>
                 <Play size={18} /> {t('hero.trailer')}
               </button>

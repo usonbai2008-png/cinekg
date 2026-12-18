@@ -2,7 +2,9 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Receipt } from 'lucide-react';
 import { useAppSelector } from '../app/hooks';
-import { useMyOrdersQuery } from '../app/api';
+import { useMyOrdersQuery, useMyProgressQuery } from '../app/api';
+import { useOnlineAccess } from '../hooks/useOnlineAccess';
+import { ContinueCard } from '../components/online/ContinueCard';
 import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
 import { StatusBadge } from '../components/admin/StatusBadge';
@@ -12,6 +14,8 @@ export default function ProfilePage() {
   const { t, i18n } = useTranslation();
   const user = useAppSelector((s) => s.auth.user)!;
   const { data: orders, isLoading } = useMyOrdersQuery();
+  const { active } = useOnlineAccess();
+  const { data: progress } = useMyProgressQuery();
 
   return (
     <div className="container page">
@@ -25,6 +29,15 @@ export default function ProfilePage() {
         <span className="chip chip--accent">{user.role}</span>
       </div>
 
+      {active.length > 0 && (
+        <>
+          <h2 className="section-title">{t('online.mine')}</h2>
+          <div className="continue-grid">
+            {active.map((a) => <ContinueCard key={a.movieId} access={a} progress={progress?.find((p) => p.movieId === a.movieId)} />)}
+          </div>
+        </>
+      )}
+
       <h2 className="section-title">{t('profile.orders')}</h2>
       {isLoading ? (
         <Skeleton height={80} radius={16} />
@@ -36,7 +49,7 @@ export default function ProfilePage() {
             <Link to={`/order/${o.id}`} key={o.id} className="order-row card">
               <b>#{o.id}</b>
               <span className="muted">{formatDateTime(o.createdAt, i18n.language)}</span>
-              <span>{t('profile.tickets', { n: o.items.filter((i) => i.kind === 'ticket').length })}</span>
+              <span>{t('profile.tickets', { n: o.items.filter((i) => i.kind !== 'snack').length })}</span>
               <StatusBadge status={o.status} />
               <b>{money(o.total, t)}</b>
             </Link>

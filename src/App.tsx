@@ -19,6 +19,8 @@ const FavoritesPage = lazy(() => import('./pages/FavoritesPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const OnlinePage = lazy(() => import('./pages/OnlinePage'));
+const WatchPage = lazy(() => import('./pages/WatchPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const DashboardPage = lazy(() => import('./pages/admin/DashboardPage'));
 const ProductsPage = lazy(() => import('./pages/admin/ProductsPage'));
@@ -32,6 +34,7 @@ const router = createBrowserRouter([
       { path: '/', element: <HomePage /> },
       { path: '/movies', element: <MoviesPage /> },
       { path: '/movies/:id', element: <MovieDetailsPage /> },
+      { path: '/online', element: <OnlinePage /> },
       { path: '/snacks', element: <SnacksPage /> },
       { path: '/cart', element: <CartPage /> },
       { path: '/favorites', element: <FavoritesPage /> },
@@ -44,6 +47,7 @@ const router = createBrowserRouter([
           { path: '/checkout', element: <CheckoutPage /> },
           { path: '/order/:id', element: <OrderSuccessPage /> },
           { path: '/profile', element: <ProfilePage /> },
+          { path: '/watch/:id', element: <WatchPage /> },
         ],
       },
       {

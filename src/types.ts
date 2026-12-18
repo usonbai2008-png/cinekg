@@ -66,7 +66,7 @@ export type SeatStatus = 'free' | 'held' | 'sold' | 'mine';
 export interface SeatLock {
   status: 'held' | 'sold';
   userId: string;
-  until: number; // timestamp (для held)
+  until: number; // timestamp в мс (для held)
 }
 
 export interface Product {
@@ -103,7 +103,33 @@ export interface SnackItem {
   qty: number;
 }
 
-export type CartItem = TicketItem | SnackItem;
+// Онлайн-билет: доступ к просмотру фильма на сайте на 48 часов
+export interface OnlineItem {
+  kind: 'online';
+  key: string; // `online:${movieId}`
+  movieId: number;
+  movieTitle: string;
+  poster: string;
+  price: number;
+  qty: 1;
+}
+
+export type CartItem = TicketItem | SnackItem | OnlineItem;
+
+export interface OnlineAccess {
+  movieId: number;
+  movieTitle: string;
+  poster: string;
+  expiresAt: string;
+  orderId: string | null;
+}
+
+export interface WatchProgress {
+  movieId: number;
+  position: number; // секунды
+  duration: number;
+  updatedAt: string;
+}
 
 export type OrderStatus = 'new' | 'paid' | 'done' | 'cancelled';
 

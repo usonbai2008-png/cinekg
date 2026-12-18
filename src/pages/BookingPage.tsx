@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -20,11 +20,12 @@ export default function BookingPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const { user, token } = useAppSelector((s) => s.auth);
+  const user = useAppSelector((s) => s.auth.user);
   const cartKeys = useAppSelector((s) => s.cart.items.map((i) => i.key));
   const session = useMemo(() => parseSessionId(sessionId), [sessionId]);
   const { data: movie } = useMovieQuery({ id: session?.movieId ?? 0, lang: i18n.language }, { skip: !session });
-  const { locks, refresh } = useSeatLocks(sessionId);
+  const { locks, loading, refresh } = useSeatLocks(sessionId);
+  const [busy, setBusy] = useState<string | null>(null);
 
   const priceOf = useCallback((seat: string) => (session?.price ?? 0) + (seatParts(seat).row === VIP_ROW ? VIP_EXTRA : 0), [session]);
 
@@ -36,16 +37,20 @@ export default function BookingPage() {
   const holdUntil = mine.length ? Math.min(...mine.map((m) => m.until)) : null;
 
   if (!session) return <Navigate to="/movies" replace />;
-  if (!movie) return <Loader />;
+  if (!movie || loading) return <Loader />;
 
-  const toggle = (seat: string, status: SeatStatus) => {
+  const toggle = async (seat: string, status: SeatStatus) => {
+    if (busy) return;
+    setBusy(seat);
     try {
-      if (status === 'mine') releaseSeat(token, sessionId, seat);
-      else holdSeat(token, sessionId, seat);
+      if (status === 'mine') await releaseSeat(sessionId, seat);
+      else await holdSeat(sessionId, seat);
     } catch (e) {
       toast.error(errText(e, t));
+    } finally {
+      await refresh();
+      setBusy(null);
     }
-    refresh();
   };
 
   const addToCart = () => {

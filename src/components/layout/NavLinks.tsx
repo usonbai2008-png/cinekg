@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 export const NAV = [
   { to: '/', key: 'nav.home' },
   { to: '/movies', key: 'nav.movies' },
+  { to: '/online', key: 'nav.online' },
   { to: '/snacks', key: 'nav.snacks' },
   { to: '/favorites', key: 'nav.favorites' },
 ];

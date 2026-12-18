@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { setMenu } from '../../features/ui/uiSlice';
-import { logout } from '../../features/auth/authSlice';
+import { logoutThunk } from '../../features/auth/authSlice';
 import { NavLinks } from './NavLinks';
 import { LangSwitcher } from './LangSwitcher';
 import { Logo } from './Logo';
@@ -50,7 +50,7 @@ export function MobileMenu() {
             <LangSwitcher />
             <div className="drawer__foot">
               {user ? (
-                <button className="btn btn--ghost btn--block" onClick={() => dispatch(logout())}>
+                <button className="btn btn--ghost btn--block" onClick={() => dispatch(logoutThunk())}>
                   {t('nav.logout')}
                 </button>
               ) : (
