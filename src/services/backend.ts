@@ -5,7 +5,7 @@
 import type { AuthError, PostgrestError } from '@supabase/supabase-js';
 import type { Hall, OnlineAccess, Order, OrderStatus, Product, Review, SeatLock, Session, SessionInput, User, WatchProgress } from '../types';
 import { localParts, toIso } from './sessions';
-import { supabase } from './supabase';
+import { SUPABASE_KEY, SUPABASE_URL, supabase } from './supabase';
 
 export const ONLINE_PRICE = 199; // сом за 48 часов (то же значение в функции create_order)
 export const ONLINE_HOURS = 48;
@@ -82,6 +82,34 @@ export async function login(email: string, password: string) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) fail(error);
   return { token: data.session.access_token, user: await getProfile(data.user.id) };
+}
+
+// ---------- Вход через Google (OAuth 2.0 через Supabase Auth) ----------
+export const OAUTH_NEXT_KEY = 'cinekg:oauth-next';
+
+// Включён ли провайдер Google в настройках Supabase (публичный эндпоинт /auth/v1/settings)
+export async function isGoogleEnabled(): Promise<boolean> {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } });
+    const data = (await res.json()) as { external?: { google?: boolean } };
+    return Boolean(data.external?.google);
+  } catch {
+    return false;
+  }
+}
+
+// Уходим на страницу Google; после входа Supabase вернёт на /login, а оттуда — на next
+export async function loginWithGoogle(next: string) {
+  if (!(await isGoogleEnabled())) throw new Error('googleOff');
+  sessionStorage.setItem(OAUTH_NEXT_KEY, next);
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: `${window.location.origin}/login`, queryParams: { prompt: 'select_account' } },
+  });
+  if (error) {
+    sessionStorage.removeItem(OAUTH_NEXT_KEY);
+    fail(error);
+  }
 }
 
 export async function restoreSession() {

@@ -6,6 +6,7 @@ import { Lock, Mail, User } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../app/hooks';
 import { clearError, registerThunk } from '../features/auth/authSlice';
 import { AuthLayout } from '../components/auth/AuthLayout';
+import { GoogleButton } from '../components/auth/GoogleButton';
 import { FormField } from '../components/ui/FormField';
 import * as v from '../utils/validate';
 import { errText } from '../utils/format';
@@ -45,6 +46,7 @@ export default function RegisterPage() {
   return (
     <AuthLayout title={t('auth.registerTitle')} text={t('auth.registerText')}>
       <form onSubmit={submit} className="stack" noValidate>
+        <GoogleButton next={from} />
         <FormField label={t('auth.name')} name="name" autoComplete="name" value={form.name} onChange={set('name')} error={errors.name} icon={<User size={17} />} />
         <FormField label={t('auth.email')} name="email" type="email" autoComplete="email" value={form.email} onChange={set('email')} error={errors.email} icon={<Mail size={17} />} />
         <FormField label={t('auth.password')} name="password" type="password" autoComplete="new-password" value={form.password} onChange={set('password')} error={errors.password} icon={<Lock size={17} />} />

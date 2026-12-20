@@ -112,7 +112,13 @@ src/
 ### Онлайн-просмотр
 Показывать коммерческие фильмы без лицензии нельзя, поэтому в демо каждому фильму подставляется один из открытых фильмов Blender Foundation (Sintel, Tears of Steel, Big Buck Bunny, Elephants Dream, лицензия CC BY). Источники лежат в `services/streams.ts`. В реальном сервисе там будет ссылка на лицензированный поток с вашего CDN.
 
-**Идеи для развития:** вход через Google/GitHub (включается в Supabase → Authentication → Providers), Stripe Checkout, отправка билета на почту, чат-бот «посоветуй фильм».
+**Вход через Google (OAuth 2.0).** Кнопка на страницах входа и регистрации (`components/auth/GoogleButton.tsx`, `loginWithGoogle` в `services/backend.ts`). Пока провайдер не включён, кнопка сообщает «ещё не настроен». Как включить:
+1. Google Cloud Console → APIs & Services → Credentials → Create credentials → OAuth client ID → Web application.
+2. Authorized redirect URI: `https://gpxoewpwuxqamicgqbik.supabase.co/auth/v1/callback`.
+3. Client ID и Client Secret вставить в Supabase → Authentication → Sign In / Providers → Google → Enable.
+В Supabase → Authentication → URL Configuration уже разрешены адреса возврата `https://cinekg-xzzv.vercel.app/login` и `http://localhost:5173/login`.
+
+**Идеи для развития:** вход через GitHub (так же, как Google), Stripe Checkout, отправка билета на почту.
 
 ---
 

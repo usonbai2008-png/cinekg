@@ -1406,3 +1406,23 @@
     animation: none;
   }
 }
+
+/* ============ Вход через Google ============ */
+.google-btn {
+  gap: 10px;
+  border: 1px solid var(--border);
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
