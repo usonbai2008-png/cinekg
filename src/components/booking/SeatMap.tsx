@@ -1,19 +1,20 @@
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { ROWS, SEATS_PER_ROW, VIP_ROW, seatLabel } from '../../services/sessions';
+import { seatLabel } from '../../services/sessions';
 import type { SeatLock, SeatStatus } from '../../types';
 
 interface Props {
+  rows: number; // последний ряд — VIP
+  seatsPerRow: number;
   locks: Record<string, SeatLock>;
   userId: string;
   onToggle: (seat: string, status: SeatStatus) => void;
 }
 
-const AISLE_AFTER = SEATS_PER_ROW / 2;
-
 // Интерактивная схема зала
-export function SeatMap({ locks, userId, onToggle }: Props) {
+export function SeatMap({ rows, seatsPerRow, locks, userId, onToggle }: Props) {
   const { t } = useTranslation();
+  const aisleAfter = Math.floor(seatsPerRow / 2);
 
   const statusOf = (seat: string): SeatStatus => {
     const l = locks[seat];
@@ -28,18 +29,18 @@ export function SeatMap({ locks, userId, onToggle }: Props) {
         <span>{t('booking.screen')}</span>
       </div>
       <div className="hall__seats">
-        {Array.from({ length: ROWS }, (_, r) => {
+        {Array.from({ length: rows }, (_, r) => {
           const row = r + 1;
           return (
-            <div key={row} className={`hall__row ${row === VIP_ROW ? 'hall__row--vip' : ''}`}>
+            <div key={row} className={`hall__row ${row === rows ? 'hall__row--vip' : ''}`}>
               <span className="hall__num">{row}</span>
-              {Array.from({ length: SEATS_PER_ROW }, (_, s) => {
+              {Array.from({ length: seatsPerRow }, (_, s) => {
                 const seat = seatLabel(row, s + 1);
                 const st = statusOf(seat);
                 return (
                   <motion.button
                     key={seat}
-                    className={`seat seat--${st} ${s + 1 === AISLE_AFTER ? 'seat--aisle' : ''}`}
+                    className={`seat seat--${st} ${s + 1 === aisleAfter ? 'seat--aisle' : ''}`}
                     disabled={st === 'sold' || st === 'held'}
                     onClick={() => onToggle(seat, st)}
                     whileHover={st === 'free' || st === 'mine' ? { scale: 1.15 } : undefined}

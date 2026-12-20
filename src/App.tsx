@@ -24,6 +24,7 @@ const WatchPage = lazy(() => import('./pages/WatchPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const DashboardPage = lazy(() => import('./pages/admin/DashboardPage'));
 const ProductsPage = lazy(() => import('./pages/admin/ProductsPage'));
+const SessionsPage = lazy(() => import('./pages/admin/SessionsPage'));
 const OrdersPage = lazy(() => import('./pages/admin/OrdersPage'));
 const UsersPage = lazy(() => import('./pages/admin/UsersPage'));
 
@@ -58,6 +59,7 @@ const router = createBrowserRouter([
             element: <AdminLayout />,
             children: [
               { index: true, element: <DashboardPage /> },
+              { path: 'sessions', element: <SessionsPage /> },
               { path: 'products', element: <ProductsPage /> },
               { path: 'orders', element: <OrdersPage /> },
               { path: 'users', element: <UsersPage /> },

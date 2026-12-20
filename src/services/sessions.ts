@@ -1,44 +1,30 @@
-// Расписание сеансов генерируется детерминированно по id фильма:
-// одинаковое у всех пользователей, без отдельной таблицы.
-import type { Session } from '../types';
+// Общие правила сеансов и схемы зала. Сами сеансы и залы лежат в базе
+// (таблицы sessions и halls, см. supabase/migrations/002_sessions.sql).
 
-const TIMES = ['10:30', '13:15', '16:00', '18:45', '21:30'];
-export const ROWS = 8;
-export const SEATS_PER_ROW = 12;
-export const VIP_ROW = ROWS; // последний ряд — VIP
-export const VIP_EXTRA = 200;
-
-export function getSessions(movieId: number, days = 4): Session[] {
-  const out: Session[] = [];
-  const today = new Date();
-  for (let d = 0; d < days; d++) {
-    const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d);
-    const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-    TIMES.forEach((time, i) => {
-      if ((movieId + i + d) % 4 === 0) return; // не каждый слот
-      const [h] = time.split(':').map(Number);
-      const started = d === 0 && h <= today.getHours();
-      if (started) return;
-      out.push({
-        id: `${movieId}_${date}_${time}`,
-        movieId,
-        date,
-        time,
-        hall: 1 + ((movieId + i) % 3),
-        price: h >= 18 ? 400 : h < 12 ? 250 : 330,
-      });
-    });
-  }
-  return out;
-}
-
-export function parseSessionId(id: string): Session | null {
-  const [mid, date, time] = id.split('_');
-  const movieId = Number(mid);
-  if (!movieId || !date || !time) return null;
-  const [h] = time.split(':').map(Number);
-  const i = TIMES.indexOf(time);
-  return { id, movieId, date, time, hall: 1 + ((movieId + Math.max(i, 0)) % 3), price: h >= 18 ? 400 : h < 12 ? 250 : 330 };
-}
+export const VIP_EXTRA = 200; // доплата за последний (VIP) ряд, то же значение в create_order
+export const TIME_ZONE = 'Asia/Bishkek';
+const TZ_OFFSET = '+06:00'; // в Кыргызстане нет перехода на летнее время
 
 export const seatLabel = (row: number, seat: number) => `R${row}-S${seat}`;
+
+// Дата и время сеанса по Бишкеку, независимо от часового пояса браузера
+const parts = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+export function localParts(iso: string) {
+  const p = Object.fromEntries(parts.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+
+export const toIso = (date: string, time: string) => new Date(`${date}T${time}:00${TZ_OFFSET}`).toISOString();
+
+export const todayLocal = () => localParts(new Date().toISOString()).date;
+
+export const seatPrice = (base: number, row: number, rows: number) => base + (row === rows ? VIP_EXTRA : 0);

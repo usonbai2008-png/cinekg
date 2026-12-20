@@ -52,13 +52,40 @@ export interface MovieQuery {
   sort?: 'popularity' | 'rating' | 'newest';
 }
 
+export interface Hall {
+  id: number;
+  name: string;
+  rows: number; // последний ряд — VIP
+  seatsPerRow: number;
+}
+
+// Сеанс из базы (таблица sessions); время — по Бишкеку
 export interface Session {
-  id: string; // `${movieId}_${date}_${time}`
+  id: string;
   movieId: number;
+  movieTitle: string;
+  poster: string;
+  hall: number; // id зала
+  rows: number;
+  seatsPerRow: number;
+  startsAt: string; // ISO
   date: string; // YYYY-MM-DD
   time: string; // HH:MM
+  durationMin: number;
+  price: number; // сом, без доплаты за VIP
+  sold?: number; // продано мест (для админки)
+}
+
+export interface SessionInput {
+  id?: string;
+  movieId: number;
+  movieTitle: string;
+  poster: string;
   hall: number;
-  price: number; // сом
+  date: string;
+  time: string;
+  durationMin: number;
+  price: number;
 }
 
 export type SeatStatus = 'free' | 'held' | 'sold' | 'mine';

@@ -1,13 +1,13 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Radio } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../app/hooks';
-import { useMovieQuery } from '../app/api';
+import { useMovieQuery, useSessionQuery } from '../app/api';
 import { addTicket } from '../features/cart/cartSlice';
 import { holdSeat, releaseSeat } from '../services/backend';
-import { parseSessionId, VIP_EXTRA, VIP_ROW } from '../services/sessions';
+import { seatPrice } from '../services/sessions';
 import { useSeatLocks } from '../hooks/useSeatLocks';
 import { SeatMap } from '../components/booking/SeatMap';
 import { BookingSummary } from '../components/booking/BookingSummary';
@@ -22,12 +22,12 @@ export default function BookingPage() {
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
   const cartKeys = useAppSelector((s) => s.cart.items.map((i) => i.key));
-  const session = useMemo(() => parseSessionId(sessionId), [sessionId]);
+  const { data: session, isLoading: sessionLoading } = useSessionQuery(sessionId);
   const { data: movie } = useMovieQuery({ id: session?.movieId ?? 0, lang: i18n.language }, { skip: !session });
   const { locks, loading, refresh } = useSeatLocks(sessionId);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const priceOf = useCallback((seat: string) => (session?.price ?? 0) + (seatParts(seat).row === VIP_ROW ? VIP_EXTRA : 0), [session]);
+  const priceOf = useCallback((seat: string) => (session ? seatPrice(session.price, seatParts(seat).row, session.rows) : 0), [session]);
 
   // мои выбранные места = удерживаемые мной и ещё не в корзине
   const mine = Object.entries(locks)
@@ -36,7 +36,9 @@ export default function BookingPage() {
     .sort((a, b) => a.seat.localeCompare(b.seat, undefined, { numeric: true }));
   const holdUntil = mine.length ? Math.min(...mine.map((m) => m.until)) : null;
 
-  if (!session) return <Navigate to="/movies" replace />;
+  if (sessionLoading) return <Loader />;
+  // сеанс удалён или уже начался
+  if (!session || new Date(session.startsAt).getTime() <= Date.now()) return <Navigate to="/movies" replace />;
   if (!movie || loading) return <Loader />;
 
   const toggle = async (seat: string, status: SeatStatus) => {
@@ -79,7 +81,7 @@ export default function BookingPage() {
 
       <div className="booking-layout">
         <div className="card hall-card">
-          <SeatMap locks={locks} userId={user!.id} onToggle={toggle} />
+          <SeatMap rows={session.rows} seatsPerRow={session.seatsPerRow} locks={locks} userId={user!.id} onToggle={toggle} />
         </div>
         <BookingSummary seats={mine} holdUntil={holdUntil} onExpire={refresh} onAdd={addToCart} />
       </div>

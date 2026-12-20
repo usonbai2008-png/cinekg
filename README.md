@@ -46,12 +46,13 @@ npm run build      # продакшн-сборка
 | Требование | Где реализовано |
 |---|---|
 | **Онлайн-просмотр** | `pages/OnlinePage.tsx`, `pages/WatchPage.tsx`, свой плеер `components/online/VideoPlayer.tsx`: онлайн-билет 199 сом на 48 часов, перемотка, скорость, полный экран, горячие клавиши, «продолжить с того же места» (прогресс в базе) |
-| **База данных** | Supabase PostgreSQL: схема и правила доступа в `supabase/migrations/001_schema.sql`, начальные данные в `supabase/seed.sql`, клиент в `services/backend.ts` |
+| **База данных** | Supabase PostgreSQL: схема и правила доступа в `supabase/migrations/001_schema.sql`, залы и сеансы в `supabase/migrations/002_sessions.sql`, начальные данные в `supabase/seed.sql`, клиент в `services/backend.ts` |
 | Корзина | `features/cart/cartSlice.ts`, `pages/CartPage.tsx` |
 | Бронь / покупка билета | `pages/BookingPage.tsx`, `components/booking/SeatMap.tsx` — схема зала, бронь места на 10 минут (серверная функция `hold_seat`, два человека не займут одно место) |
 | Регистрация / логин | `pages/LoginPage.tsx`, `pages/RegisterPage.tsx`, `features/auth/authSlice.ts` |
 | Заказ / купить / оформить заказ | `pages/CheckoutPage.tsx` → `pages/OrderSuccessPage.tsx` (билет с QR-кодом) |
-| Админ-панель | `/admin`: обзор, кинобар, заказы, пользователи |
+| Админ-панель | `/admin`: обзор, сеансы, кинобар, заказы, пользователи |
+| **Сеансы в базе** | таблицы `halls` и `sessions`, страница `pages/admin/SessionsPage.tsx`: добавить / изменить / удалить сеанс, «Заполнить на 7 дней». База не даёт поставить два сеанса в один зал на одно время (ограничение EXCLUDE), не даёт удалить сеанс с проданными билетами (RLS) и сама считает цену билета (+200 сом за VIP-ряд). Каждую ночь задача pg_cron продлевает расписание на неделю вперёд |
 | Подробное описание товара | `pages/MovieDetailsPage.tsx` — трейлер, актёры, сеансы, отзывы |
 | Поиск по имени | `components/movies/SearchBar.tsx` (с debounce) |
 | Фильтрация | жанры и сортировка в `components/movies/Filters.tsx`, категории в кинобаре |
@@ -67,7 +68,7 @@ npm run build      # продакшн-сборка
 | JWT Auth + Private Routes | Supabase Auth выдаёт JWT, `features/auth/authSlice.ts`, `routes/PrivateRoute.tsx` |
 | Role-based access | `<PrivateRoute role="admin" />` в интерфейсе и правила RLS в базе (только админ меняет товары и статусы заказов) |
 | Пагинация | `components/ui/Pagination.tsx` (каталог и заказы в админке) |
-| Admin CRUD | товары кинобара, статусы заказов, роли |
+| Admin CRUD | сеансы, товары кинобара, статусы заказов, роли |
 | Loading skeleton | `components/ui/Skeleton.tsx` |
 | Error boundary | `components/ui/ErrorBoundary.tsx` |
 | Статистика (recharts) | `pages/admin/DashboardPage.tsx` — выручка, оплата, статусы |

@@ -2,7 +2,7 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 import * as tmdb from '../api/tmdb';
 import * as backend from '../services/backend';
-import type { Genre, Movie, MovieDetails, MoviePage, MovieQuery, OnlineAccess, Order, OrderStatus, Product, Review, User, WatchProgress } from '../types';
+import type { Genre, Hall, Movie, MovieDetails, MoviePage, MovieQuery, OnlineAccess, Order, OrderStatus, Product, Review, Session, SessionInput, User, WatchProgress } from '../types';
 
 type ApiErr = { code: string };
 
@@ -20,7 +20,7 @@ const userName = (getState: () => unknown) => (getState() as { auth: { user: Use
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: fakeBaseQuery<ApiErr>(),
-  tagTypes: ['Product', 'Order', 'Review', 'User', 'Access', 'Progress'],
+  tagTypes: ['Product', 'Order', 'Review', 'User', 'Access', 'Progress', 'Session'],
   endpoints: (b) => ({
     // ---------- Фильмы (TMDB) ----------
     trending: b.query<Movie[], string>({ queryFn: (lang) => run(() => tmdb.fetchTrending(lang)) }),
@@ -31,6 +31,34 @@ export const api = createApi({
       queryFn: ({ id, lang }) => run(() => tmdb.fetchMovie(id, lang)),
     }),
     genres: b.query<Genre[], string>({ queryFn: (lang) => run(() => tmdb.fetchGenres(lang)) }),
+
+    // ---------- Сеансы и залы ----------
+    halls: b.query<Hall[], void>({ queryFn: () => run(backend.getHalls) }),
+    movieSessions: b.query<Session[], number>({
+      queryFn: (movieId) => run(() => backend.getMovieSessions(movieId)),
+      providesTags: ['Session'],
+    }),
+    session: b.query<Session | null, string>({
+      queryFn: (id) => run(() => backend.getSession(id)),
+      providesTags: ['Session'],
+    }),
+    allSessions: b.query<Session[], string>({
+      queryFn: (fromIso) => run(() => backend.getAllSessions(fromIso)),
+      providesTags: ['Session'],
+    }),
+    saveSession: b.mutation<void, SessionInput>({
+      queryFn: (s) => run(() => backend.saveSession(s)),
+      invalidatesTags: ['Session'],
+    }),
+    deleteSession: b.mutation<void, string>({
+      queryFn: (id) => run(() => backend.deleteSession(id)),
+      invalidatesTags: ['Session'],
+    }),
+    generateSchedule: b.mutation<number, { movies: Movie[]; days: number }>({
+      queryFn: ({ movies, days }) =>
+        run(() => backend.generateSchedule(movies.map((m) => ({ id: m.id, title: m.title, poster: m.poster })), days)),
+      invalidatesTags: ['Session'],
+    }),
 
     // ---------- Кинобар ----------
     products: b.query<Product[], void>({
@@ -57,7 +85,7 @@ export const api = createApi({
     }),
     createOrder: b.mutation<Order, Pick<Order, 'customer' | 'items' | 'payment'>>({
       queryFn: (data) => run(() => backend.createOrder(data)),
-      invalidatesTags: ['Order', 'Access'],
+      invalidatesTags: ['Order', 'Access', 'Session'],
     }),
     setOrderStatus: b.mutation<void, { id: string; status: OrderStatus }>({
       queryFn: ({ id, status }) => run(() => backend.setOrderStatus(id, status)),
@@ -109,6 +137,13 @@ export const {
   useMoviesQuery,
   useMovieQuery,
   useGenresQuery,
+  useHallsQuery,
+  useMovieSessionsQuery,
+  useSessionQuery,
+  useAllSessionsQuery,
+  useSaveSessionMutation,
+  useDeleteSessionMutation,
+  useGenerateScheduleMutation,
   useProductsQuery,
   useSaveProductMutation,
   useDeleteProductMutation,

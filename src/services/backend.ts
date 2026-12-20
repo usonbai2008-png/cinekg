@@ -1,20 +1,22 @@
 // Бэкенд приложения на Supabase (PostgreSQL).
 // Авторизация — Supabase Auth (настоящий JWT), права — правила RLS в базе,
 // критичная логика (бронь мест, оформление заказа, смена роли) — серверные функции (RPC).
-// Схема: supabase/migrations/001_schema.sql
+// Схема: supabase/migrations/001_schema.sql, 002_sessions.sql
 import type { AuthError, PostgrestError } from '@supabase/supabase-js';
-import type { OnlineAccess, Order, OrderStatus, Product, Review, SeatLock, User, WatchProgress } from '../types';
+import type { Hall, OnlineAccess, Order, OrderStatus, Product, Review, SeatLock, Session, SessionInput, User, WatchProgress } from '../types';
+import { localParts, toIso } from './sessions';
 import { supabase } from './supabase';
 
 export const ONLINE_PRICE = 199; // сом за 48 часов (то же значение в функции create_order)
 export const ONLINE_HOURS = 48;
 
 // Ошибки базы → короткий код для переводов (errors.<code>)
-const KNOWN = ['seatTaken', 'holdExpired', 'forbidden', 'unauthorized', 'emptyCart', 'onlineCardOnly', 'productMissing'];
+const KNOWN = ['sessionStarted', 'badSeat', 'sessionHasSales', 'seatTaken', 'holdExpired', 'forbidden', 'unauthorized', 'emptyCart', 'onlineCardOnly', 'productMissing'];
 function fail(e: PostgrestError | AuthError | Error): never {
   const msg = e.message ?? '';
   const known = KNOWN.find((k) => msg.includes(k));
   if (known) throw new Error(known);
+  if ((e as PostgrestError).code === '23P01' || msg.includes('sessions_no_overlap')) throw new Error('sessionOverlap');
   if (/invalid login credentials/i.test(msg)) throw new Error('badCredentials');
   if (/already registered|already exists/i.test(msg)) throw new Error('emailTaken');
   if (/email not confirmed/i.test(msg)) throw new Error('emailNotConfirmed');
@@ -125,6 +127,91 @@ export async function saveProduct(product: Omit<Product, 'id'> & { id?: string }
 export async function deleteProduct(id: string) {
   const { error } = await supabase.from('products').delete().eq('id', id);
   if (error) fail(error);
+}
+
+// ---------- СЕАНСЫ И ЗАЛЫ ----------
+const SESSION_COLS = 'id,movie_id,movie_title,poster,hall_id,starts_at,duration_min,price,halls(rows,seats_per_row)';
+const toSession = (r: Row): Session => {
+  const hall = r.halls as { rows: number; seats_per_row: number };
+  return {
+    id: r.id as string,
+    movieId: r.movie_id as number,
+    movieTitle: r.movie_title as string,
+    poster: r.poster as string,
+    hall: r.hall_id as number,
+    rows: hall.rows,
+    seatsPerRow: hall.seats_per_row,
+    startsAt: r.starts_at as string,
+    ...localParts(r.starts_at as string),
+    durationMin: r.duration_min as number,
+    price: r.price as number,
+  };
+};
+
+export async function getHalls(): Promise<Hall[]> {
+  const { data, error } = await supabase.from('halls').select('id,name,rows,seats_per_row').order('id');
+  if (error) fail(error);
+  return data.map((h) => ({ id: h.id, name: h.name, rows: h.rows, seatsPerRow: h.seats_per_row }));
+}
+
+// Будущие сеансы фильма (уже начавшиеся не показываем)
+export async function getMovieSessions(movieId: number): Promise<Session[]> {
+  const { data, error } = await supabase
+    .from('sessions')
+    .select(SESSION_COLS)
+    .eq('movie_id', movieId)
+    .gt('starts_at', new Date().toISOString())
+    .order('starts_at');
+  if (error) fail(error);
+  return (data as Row[]).map(toSession);
+}
+
+export async function getSession(id: string): Promise<Session | null> {
+  const { data, error } = await supabase.from('sessions').select(SESSION_COLS).eq('id', id).maybeSingle();
+  if (error) fail(error);
+  return data ? toSession(data as Row) : null;
+}
+
+// Админка: сеансы начиная с указанного дня + сколько мест продано
+export async function getAllSessions(fromIso: string): Promise<Session[]> {
+  const [{ data, error }, { data: sold, error: soldErr }] = await Promise.all([
+    supabase.from('sessions').select(SESSION_COLS).gte('starts_at', fromIso).order('starts_at').limit(1000),
+    supabase.from('seat_locks').select('session_id').eq('status', 'sold'),
+  ]);
+  if (error) fail(error);
+  if (soldErr) fail(soldErr);
+  const count: Record<string, number> = {};
+  sold.forEach((s) => (count[s.session_id] = (count[s.session_id] ?? 0) + 1));
+  return (data as Row[]).map((r) => ({ ...toSession(r), sold: count[r.id as string] ?? 0 }));
+}
+
+export async function saveSession(s: SessionInput) {
+  const fields = {
+    movie_id: s.movieId,
+    movie_title: s.movieTitle,
+    poster: s.poster,
+    hall_id: s.hall,
+    starts_at: toIso(s.date, s.time),
+    duration_min: s.durationMin,
+    price: s.price,
+  };
+  const query = s.id ? supabase.from('sessions').update(fields).eq('id', s.id) : supabase.from('sessions').insert(fields);
+  const { error } = await query;
+  if (error) fail(error);
+}
+
+// RLS разрешает удалить только сеанс без проданных билетов
+export async function deleteSession(id: string) {
+  const { data, error } = await supabase.from('sessions').delete().eq('id', id).select('id');
+  if (error) fail(error);
+  if (!data.length) throw new Error('sessionHasSales');
+}
+
+// Заполнить расписание на несколько дней вперёд (функция generate_schedule в базе)
+export async function generateSchedule(movies: { id: number; title: string; poster: string; runtime?: number }[], days: number) {
+  const { data, error } = await supabase.rpc('generate_schedule', { p_movies: movies, p_days: days });
+  if (error) fail(error);
+  return data as number;
 }
 
 // ---------- SEATS (бронь мест) ----------
