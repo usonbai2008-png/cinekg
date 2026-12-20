@@ -5,8 +5,8 @@
 // для своего проекта Supabase задай VITE_SUPABASE_URL и VITE_SUPABASE_KEY в .env.
 import { createClient } from '@supabase/supabase-js';
 
-const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || 'https://kpuzgldxnlsbpmqraekr.supabase.co';
-const key = (import.meta.env.VITE_SUPABASE_KEY as string | undefined) || 'sb_publishable_Tv18Ymds37lv9HOYmVRsyw_Ivs5sQGn';
+const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || 'https://gpxoewpwuxqamicgqbik.supabase.co';
+const key = (import.meta.env.VITE_SUPABASE_KEY as string | undefined) || 'sb_publishable_2V79FLgstkMrcW9q-TAXyA_RvRCPhcf';
 
 export const supabase = createClient(url, key, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'cinekg:auth' },

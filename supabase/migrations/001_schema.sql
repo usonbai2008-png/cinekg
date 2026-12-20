@@ -233,3 +233,8 @@ alter publication supabase_realtime add table public.seat_locks;
 -- is_admin нужна только вошедшим пользователям (в правилах RLS)
 revoke execute on function public.is_admin() from anon, public;
 grant execute on function public.is_admin() to authenticated;
+
+-- Явные права для API (RLS всё равно ограничивает строки)
+grant usage on schema public to anon, authenticated;
+grant select on public.products, public.seat_locks, public.reviews to anon;
+grant select, insert, update, delete on all tables in schema public to authenticated;
