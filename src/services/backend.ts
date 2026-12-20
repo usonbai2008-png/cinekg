@@ -172,6 +172,37 @@ export async function getSession(id: string): Promise<Session | null> {
   return data ? toSession(data as Row) : null;
 }
 
+// Ближайший будущий сеанс для каждого из фильмов (для чат-бота)
+export async function getNextSessions(movieIds: number[]): Promise<Record<number, Session>> {
+  if (!movieIds.length) return {};
+  const { data, error } = await supabase
+    .from('sessions')
+    .select(SESSION_COLS)
+    .in('movie_id', movieIds)
+    .gt('starts_at', new Date().toISOString())
+    .order('starts_at')
+    .limit(300);
+  if (error) fail(error);
+  const res: Record<number, Session> = {};
+  for (const r of data as Row[]) {
+    const s = toSession(r);
+    if (!res[s.movieId]) res[s.movieId] = s;
+  }
+  return res;
+}
+
+// Сеансы с текущего момента до конца дня (по Бишкеку)
+export async function getSessionsUntil(untilIso: string): Promise<Session[]> {
+  const { data, error } = await supabase
+    .from('sessions')
+    .select(SESSION_COLS)
+    .gt('starts_at', new Date().toISOString())
+    .lt('starts_at', untilIso)
+    .order('starts_at');
+  if (error) fail(error);
+  return (data as Row[]).map(toSession);
+}
+
 // Админка: сеансы начиная с указанного дня + сколько мест продано
 export async function getAllSessions(fromIso: string): Promise<Session[]> {
   const [{ data, error }, { data: sold, error: soldErr }] = await Promise.all([

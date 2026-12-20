@@ -5,6 +5,7 @@ import { Header } from './Header';
 import { Footer } from './Footer';
 import { Loader } from '../ui/Loader';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { ChatBot } from '../chat/ChatBot';
 
 export function Layout() {
   const { pathname } = useLocation();
@@ -26,6 +27,7 @@ export function Layout() {
         </ErrorBoundary>
       </main>
       <Footer />
+      <ChatBot />
     </div>
   );
 }

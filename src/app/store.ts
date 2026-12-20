@@ -5,9 +5,10 @@ import { supabase } from '../services/supabase';
 import cart, { CART_KEY } from '../features/cart/cartSlice';
 import favorites, { FAV_KEY } from '../features/favorites/favoritesSlice';
 import ui, { THEME_KEY } from '../features/ui/uiSlice';
+import chat from '../features/chat/chatSlice';
 
 export const store = configureStore({
-  reducer: { auth, cart, favorites, ui, [api.reducerPath]: api.reducer },
+  reducer: { auth, cart, favorites, ui, chat, [api.reducerPath]: api.reducer },
   middleware: (gDM) => gDM().concat(api.middleware),
 });
 
