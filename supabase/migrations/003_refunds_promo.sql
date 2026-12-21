@@ -180,3 +180,8 @@ do $$ begin
   alter publication supabase_realtime add table public.orders;
 exception when duplicate_object then null;
 end $$;
+
+-- Право вызывать функции — только у вошедших пользователей
+grant execute on function public.create_order(jsonb, jsonb, text, text) to authenticated;
+grant execute on function public.refund_order(text) to authenticated;
+grant execute on function public.check_promo(text) to authenticated;
