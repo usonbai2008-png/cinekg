@@ -8,6 +8,7 @@ import { ContinueCard } from '../components/online/ContinueCard';
 import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState } from '../components/ui/EmptyState';
 import { StatusBadge } from '../components/admin/StatusBadge';
+import { ProfileSettings } from '../components/profile/ProfileSettings';
 import { formatDate, formatDateTime, money } from '../utils/format';
 
 export default function ProfilePage() {
@@ -56,6 +57,9 @@ export default function ProfilePage() {
           ))}
         </div>
       )}
+
+      <h2 className="section-title">{t('profile.settings')}</h2>
+      <ProfileSettings />
     </div>
   );
 }

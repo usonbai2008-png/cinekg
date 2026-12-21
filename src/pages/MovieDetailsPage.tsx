@@ -3,7 +3,8 @@ import { useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Calendar, Clock, Play, Star, Ticket } from 'lucide-react';
-import { useMovieQuery } from '../app/api';
+import { useMovieQuery, useSimilarQuery } from '../app/api';
+import { MovieRow } from '../components/movies/MovieRow';
 import { FavoriteButton } from '../components/movies/FavoriteButton';
 import { TrailerModal } from '../components/movies/TrailerModal';
 import { CastList } from '../components/movies/CastList';
@@ -20,6 +21,10 @@ export default function MovieDetailsPage() {
   const { t, i18n } = useTranslation();
   const { data: movie, isLoading, isError, error, refetch } = useMovieQuery({ id: Number(id), lang: i18n.language });
   const [trailer, setTrailer] = useState(false);
+  const { data: similar, isLoading: similarLoading } = useSimilarQuery(
+    { id: movie?.id ?? 0, genreIds: movie?.genreIds ?? [], lang: i18n.language },
+    { skip: !movie },
+  );
 
   // переход с кнопки "Купить билет" — сразу к сеансам
   useEffect(() => {
@@ -87,6 +92,13 @@ export default function MovieDetailsPage() {
           <section className="section">
             <h2 className="section-title">{t('movie.cast')}</h2>
             <CastList cast={movie.cast} />
+          </section>
+        )}
+
+        {(similarLoading || (similar && similar.length > 0)) && (
+          <section className="section">
+            <h2 className="section-title">{t('movie.similar')}</h2>
+            <MovieRow movies={similar} loading={similarLoading} />
           </section>
         )}
 

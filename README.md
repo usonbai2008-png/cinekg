@@ -46,7 +46,7 @@ npm run build      # продакшн-сборка
 | Требование | Где реализовано |
 |---|---|
 | **Онлайн-просмотр** | `pages/OnlinePage.tsx`, `pages/WatchPage.tsx`, свой плеер `components/online/VideoPlayer.tsx`: онлайн-билет 199 сом на 48 часов, перемотка, скорость, полный экран, горячие клавиши, «продолжить с того же места» (прогресс в базе) |
-| **База данных** | Supabase PostgreSQL: схема и правила доступа в `supabase/migrations/001_schema.sql`, залы и сеансы в `supabase/migrations/002_sessions.sql`, начальные данные в `supabase/seed.sql`, клиент в `services/backend.ts` |
+| **База данных** | Supabase PostgreSQL: схема и правила доступа в `supabase/migrations/001_schema.sql`, залы и сеансы в `supabase/migrations/002_sessions.sql`, возвраты и промокоды в `supabase/migrations/003_refunds_promo.sql`, начальные данные в `supabase/seed.sql`, клиент в `services/backend.ts` |
 | Корзина | `features/cart/cartSlice.ts`, `pages/CartPage.tsx` |
 | Бронь / покупка билета | `pages/BookingPage.tsx`, `components/booking/SeatMap.tsx` — схема зала, бронь места на 10 минут (серверная функция `hold_seat`, два человека не займут одно место) |
 | Регистрация / логин | `pages/LoginPage.tsx`, `pages/RegisterPage.tsx`, `features/auth/authSlice.ts` |
@@ -77,6 +77,11 @@ npm run build      # продакшн-сборка
 | Оплата (демо) | форма карты с проверкой номера по алгоритму Луна |
 | **Бонусы** | |
 | Telegram-бот | `api/telegram.ts` |
+| Возврат билета | Кнопка «Вернуть заказ» на странице заказа. Сервер (`refund_order`) разрешает возврат не позже чем за 30 минут до сеанса и если онлайн-фильм ещё не смотрели; триггер освобождает места и забирает онлайн-доступ. Админ может отменить любой заказ — места тоже освободятся |
+| Промокоды | Поле на странице оформления, CRUD в админке (`pages/admin/PromosPage.tsx`). Список кодов видит только админ (RLS), скидку считает сервер в `create_order`. Демо-коды: `KINO10`, `OKURMEN` (15%), `STUDENT20` |
+| Профиль | Смена имени и пароля (`components/profile/ProfileSettings.tsx`); поменять себе роль нельзя — права на запись есть только у столбца name |
+| Похожие фильмы | На странице фильма: TMDB /similar или фильмы с общими жанрами в демо-режиме |
+| Уведомления админу | Новые заказы приходят в админку сразу через Supabase Realtime: всплывающее уведомление, таблицы и графики обновляются сами |
 | ChatBot «Киногид» | `components/chat/ChatBot.tsx`, логика `services/recommender.ts`, состояние `features/chat/chatSlice.ts` (createAsyncThunk). Понимает запросы на русском, кыргызском и английском («что-нибудь смешное на вечер», «бүгүн балдар менен», «something scary»), подбирает фильмы по настроению и жанру, показывает ближайшие сеансы из базы и ведёт сразу к выбору мест. Работает без платных ключей |
 | Realtime | Supabase Realtime в `hooks/useSeatLocks.ts`: открой один сеанс в двух браузерах под разными аккаунтами, и места блокируются у обоих вживую |
 

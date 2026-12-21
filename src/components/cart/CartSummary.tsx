@@ -4,7 +4,8 @@ import { useAppSelector } from '../../app/hooks';
 import { selectCartItems, selectCartTotal } from '../../features/cart/cartSlice';
 import { money } from '../../utils/format';
 
-export function CartSummary({ children }: { children?: ReactNode }) {
+// discount — скидка по промокоду в сомах (на странице оформления)
+export function CartSummary({ children, discount = 0, promo }: { children?: ReactNode; discount?: number; promo?: string }) {
   const { t } = useTranslation();
   const items = useAppSelector(selectCartItems);
   const total = useAppSelector(selectCartTotal);
@@ -34,10 +35,16 @@ export function CartSummary({ children }: { children?: ReactNode }) {
             <b>{money(s.price * s.qty, t)}</b>
           </li>
         ))}
+        {discount > 0 && (
+          <li className="summary__discount">
+            <span>{t('promo.discount')} ({promo})</span>
+            <b>−{money(discount, t)}</b>
+          </li>
+        )}
       </ul>
       <div className="summary__total">
         <span>{t('cart.total')}</span>
-        <b>{money(total, t)}</b>
+        <b>{money(total - discount, t)}</b>
       </div>
       {children}
     </aside>

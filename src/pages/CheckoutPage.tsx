@@ -8,6 +8,7 @@ import { useCreateOrderMutation } from '../app/api';
 import { clearCart, selectCartItems, selectCartTotal } from '../features/cart/cartSlice';
 import { notifyTelegram } from '../services/integrations';
 import { CartSummary } from '../components/cart/CartSummary';
+import { PromoField, type AppliedPromo } from '../components/cart/PromoField';
 import { FormField } from '../components/ui/FormField';
 import * as v from '../utils/validate';
 import { errText } from '../utils/format';
@@ -26,6 +27,8 @@ export default function CheckoutPage() {
 
   const [form, setForm] = useState({ name: user.name, phone: '+996 ', email: user.email, card: '', expiry: '', cvc: '' });
   const [payment, setPayment] = useState<'card' | 'cash'>('card');
+  const [promo, setPromo] = useState<AppliedPromo | null>(null);
+  const discount = promo ? Math.floor((total * promo.percent) / 100) : 0; // так же считает сервер
   const hasOnline = items.some((i) => i.kind === 'online'); // онлайн-просмотр — только картой
   const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
   const placed = useRef(false);
@@ -56,7 +59,7 @@ export default function CheckoutPage() {
 
     // Данные карты НЕ отправляются и не сохраняются — это демо.
     // Для настоящей оплаты подключите Stripe Checkout (см. README).
-    const res = await createOrder({ customer: { name: form.name, phone: form.phone, email: form.email }, items, payment });
+    const res = await createOrder({ customer: { name: form.name, phone: form.phone, email: form.email }, items, payment, promo: promo?.code });
     if ('error' in res) {
       toast.error(errText(res.error, t));
       return;
@@ -112,9 +115,10 @@ export default function CheckoutPage() {
           </div>
         </div>
 
-        <CartSummary>
+        <CartSummary discount={discount} promo={promo?.code}>
+          <PromoField value={promo} onChange={setPromo} />
           <button className="btn btn--primary btn--block btn--lg" disabled={isLoading}>
-            {isLoading ? t('common.loading') : payment === 'card' ? t('checkout.pay', { total }) : t('checkout.place')}
+            {isLoading ? t('common.loading') : payment === 'card' ? t('checkout.pay', { total: total - discount }) : t('checkout.place')}
           </button>
         </CartSummary>
       </form>

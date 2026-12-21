@@ -54,6 +54,10 @@ const authSlice = createSlice({
     clearError(state) {
       state.error = null;
     },
+    // имя изменили в профиле
+    userUpdated(state, { payload }: PayloadAction<User>) {
+      state.user = payload;
+    },
   },
   extraReducers: (b) => {
     b.addCase(restoreThunk.fulfilled, (s, a) => {
@@ -86,5 +90,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { tokenChanged, clearError } = authSlice.actions;
+export const { tokenChanged, clearError, userUpdated } = authSlice.actions;
 export default authSlice.reducer;

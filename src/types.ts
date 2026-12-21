@@ -169,6 +169,18 @@ export interface Order {
   payment: 'card' | 'cash';
   status: OrderStatus;
   createdAt: string;
+  promo: string | null;
+  discount: number; // скидка по промокоду, сом
+  cancelledAt: string | null;
+}
+
+export interface PromoCode {
+  code: string;
+  percent: number;
+  active: boolean;
+  expiresAt: string | null;
+  maxUses: number | null;
+  uses: number;
 }
 
 export interface Review {

@@ -1426,3 +1426,73 @@
   height: 1px;
   background: var(--border);
 }
+
+/* ============ Промокод, возврат, настройки профиля ============ */
+.promo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.promo__row {
+  display: flex;
+  gap: 8px;
+}
+.promo__row .input {
+  flex: 1;
+  min-width: 0;
+  text-transform: uppercase;
+}
+.promo--applied {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(61, 214, 165, 0.12);
+  color: var(--green);
+}
+.promo--applied span {
+  flex: 1;
+  color: var(--text);
+}
+.summary__discount b {
+  color: var(--green);
+}
+.ticket__total--discount {
+  border-top: 0;
+  padding-top: 0;
+  color: var(--green);
+}
+.btn--danger-text {
+  color: var(--accent);
+}
+.success--cancelled .success__icon {
+  color: var(--muted);
+}
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 20px;
+}
+.settings-grid .btn {
+  align-self: flex-start;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.mono {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  letter-spacing: 0.04em;
+}
+.ticket__total--discount + .ticket__total {
+  margin-top: 4px;
+}

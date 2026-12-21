@@ -116,3 +116,22 @@ export async function fetchGenres(lang: string): Promise<Genre[]> {
     return mockGenres(lang);
   }
 }
+
+// Похожие фильмы: у TMDB есть готовый список, в демо-режиме — фильмы с общими жанрами
+export async function fetchSimilar(movie: { id: number; genreIds: number[] }, lang: string): Promise<Movie[]> {
+  const byGenres = () =>
+    mockMovies
+      .filter((m) => m.id !== movie.id)
+      .map((m) => ({ m, common: m.genreIds.filter((g) => movie.genreIds.includes(g)).length }))
+      .filter((x) => x.common > 0)
+      .sort((a, b) => b.common - a.common || b.m.rating - a.m.rating)
+      .slice(0, 12)
+      .map((x) => x.m);
+  if (!KEY) return delay(byGenres(), 250);
+  try {
+    const data = await tmdb<any>(`/movie/${movie.id}/similar`, lang);
+    return data.results.filter((m: any) => m.poster_path).slice(0, 12).map(mapMovie);
+  } catch {
+    return byGenres();
+  }
+}

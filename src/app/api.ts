@@ -2,7 +2,7 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 import * as tmdb from '../api/tmdb';
 import * as backend from '../services/backend';
-import type { Genre, Hall, Movie, MovieDetails, MoviePage, MovieQuery, OnlineAccess, Order, OrderStatus, Product, Review, Session, SessionInput, User, WatchProgress } from '../types';
+import type { Genre, Hall, Movie, MovieDetails, MoviePage, MovieQuery, OnlineAccess, Order, OrderStatus, Product, PromoCode, Review, Session, SessionInput, User, WatchProgress } from '../types';
 
 type ApiErr = { code: string };
 
@@ -20,7 +20,7 @@ const userName = (getState: () => unknown) => (getState() as { auth: { user: Use
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: fakeBaseQuery<ApiErr>(),
-  tagTypes: ['Product', 'Order', 'Review', 'User', 'Access', 'Progress', 'Session'],
+  tagTypes: ['Product', 'Order', 'Review', 'User', 'Access', 'Progress', 'Session', 'Promo'],
   endpoints: (b) => ({
     // ---------- Фильмы (TMDB) ----------
     trending: b.query<Movie[], string>({ queryFn: (lang) => run(() => tmdb.fetchTrending(lang)) }),
@@ -83,9 +83,28 @@ export const api = createApi({
       queryFn: () => run(backend.getAllOrders),
       providesTags: ['Order'],
     }),
-    createOrder: b.mutation<Order, Pick<Order, 'customer' | 'items' | 'payment'>>({
+    createOrder: b.mutation<Order, Pick<Order, 'customer' | 'items' | 'payment'> & { promo?: string }>({
       queryFn: (data) => run(() => backend.createOrder(data)),
+      invalidatesTags: ['Order', 'Access', 'Session', 'Promo'],
+    }),
+    refundOrder: b.mutation<Order, string>({
+      queryFn: (id) => run(() => backend.refundOrder(id)),
       invalidatesTags: ['Order', 'Access', 'Session'],
+    }),
+    similar: b.query<Movie[], { id: number; genreIds: number[]; lang: string }>({
+      queryFn: ({ lang, ...m }) => run(() => tmdb.fetchSimilar(m, lang)),
+    }),
+    promos: b.query<PromoCode[], void>({
+      queryFn: () => run(backend.getPromos),
+      providesTags: ['Promo'],
+    }),
+    savePromo: b.mutation<void, { promo: Omit<PromoCode, 'uses'>; isNew: boolean }>({
+      queryFn: ({ promo, isNew }) => run(() => backend.savePromo(promo, isNew)),
+      invalidatesTags: ['Promo'],
+    }),
+    deletePromo: b.mutation<void, string>({
+      queryFn: (code) => run(() => backend.deletePromo(code)),
+      invalidatesTags: ['Promo'],
     }),
     setOrderStatus: b.mutation<void, { id: string; status: OrderStatus }>({
       queryFn: ({ id, status }) => run(() => backend.setOrderStatus(id, status)),
@@ -150,6 +169,11 @@ export const {
   useMyOrdersQuery,
   useAllOrdersQuery,
   useCreateOrderMutation,
+  useRefundOrderMutation,
+  useSimilarQuery,
+  usePromosQuery,
+  useSavePromoMutation,
+  useDeletePromoMutation,
   useSetOrderStatusMutation,
   useReviewsQuery,
   useAddReviewMutation,

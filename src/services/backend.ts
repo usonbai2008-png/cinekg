@@ -3,7 +3,7 @@
 // критичная логика (бронь мест, оформление заказа, смена роли) — серверные функции (RPC).
 // Схема: supabase/migrations/001_schema.sql, 002_sessions.sql
 import type { AuthError, PostgrestError } from '@supabase/supabase-js';
-import type { Hall, OnlineAccess, Order, OrderStatus, Product, Review, SeatLock, Session, SessionInput, User, WatchProgress } from '../types';
+import type { Hall, OnlineAccess, Order, OrderStatus, Product, PromoCode, Review, SeatLock, Session, SessionInput, User, WatchProgress } from '../types';
 import { localParts, toIso } from './sessions';
 import { SUPABASE_KEY, SUPABASE_URL, supabase } from './supabase';
 
@@ -11,7 +11,7 @@ export const ONLINE_PRICE = 199; // сом за 48 часов (то же зна�
 export const ONLINE_HOURS = 48;
 
 // Ошибки базы → короткий код для переводов (errors.<code>)
-const KNOWN = ['sessionStarted', 'badSeat', 'sessionHasSales', 'seatTaken', 'holdExpired', 'forbidden', 'unauthorized', 'emptyCart', 'onlineCardOnly', 'productMissing'];
+const KNOWN = ['sessionStarted', 'badSeat', 'sessionHasSales', 'seatTaken', 'holdExpired', 'forbidden', 'unauthorized', 'emptyCart', 'onlineCardOnly', 'productMissing', 'refundClosed', 'refundTooLate', 'refundWatched', 'promoInvalid'];
 function fail(e: PostgrestError | AuthError | Error): never {
   const msg = e.message ?? '';
   const known = KNOWN.find((k) => msg.includes(k));
@@ -19,6 +19,8 @@ function fail(e: PostgrestError | AuthError | Error): never {
   if ((e as PostgrestError).code === '23P01' || msg.includes('sessions_no_overlap')) throw new Error('sessionOverlap');
   if (/invalid login credentials/i.test(msg)) throw new Error('badCredentials');
   if (/already registered|already exists/i.test(msg)) throw new Error('emailTaken');
+  if ((e as PostgrestError).code === '23505') throw new Error('promoExists');
+  if (/different from the old password/i.test(msg)) throw new Error('samePassword');
   if (/email not confirmed/i.test(msg)) throw new Error('emailNotConfirmed');
   if (/row-level security|permission denied/i.test(msg)) throw new Error('forbidden');
   if (/rate limit/i.test(msg)) throw new Error('rateLimit');
@@ -38,6 +40,17 @@ const toOrder = (r: Row): Order => ({
   payment: r.payment as Order['payment'],
   status: r.status as OrderStatus,
   createdAt: r.created_at as string,
+  promo: (r.promo as string | null) ?? null,
+  discount: (r.discount as number | undefined) ?? 0,
+  cancelledAt: (r.cancelled_at as string | null) ?? null,
+});
+const toPromo = (r: Row): PromoCode => ({
+  code: r.code as string,
+  percent: r.percent as number,
+  active: r.active as boolean,
+  expiresAt: (r.expires_at as string | null) ?? null,
+  maxUses: (r.max_uses as number | null) ?? null,
+  uses: r.uses as number,
 });
 const toReview = (r: Row): Review => ({
   id: r.id as string,
@@ -124,6 +137,19 @@ export async function restoreSession() {
 
 export async function logout() {
   await supabase.auth.signOut();
+}
+
+// ---------- Профиль ----------
+export async function updateMyName(name: string): Promise<User> {
+  const uid = await uidOrFail();
+  const { data, error } = await supabase.from('profiles').update({ name: name.trim() }).eq('id', uid).select('*').single();
+  if (error) fail(error);
+  return toUser(data);
+}
+
+export async function changePassword(password: string) {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) fail(error);
 }
 
 export async function getUsers() {
@@ -308,8 +334,11 @@ export function subscribeSeats(sessionId: string, onChange: () => void) {
 }
 
 // ---------- ORDERS ----------
-export async function createOrder(data: Pick<Order, 'customer' | 'items' | 'payment'>) {
-  const { data: row, error } = await supabase.rpc('create_order', { p_customer: data.customer, p_items: data.items, p_payment: data.payment });
+export async function createOrder(data: Pick<Order, 'customer' | 'items' | 'payment'> & { promo?: string }) {
+  // p_promo передаём только с кодом: заказ без промокода работает и на старой версии функции
+  const args: Record<string, unknown> = { p_customer: data.customer, p_items: data.items, p_payment: data.payment };
+  if (data.promo) args.p_promo = data.promo;
+  const { data: row, error } = await supabase.rpc('create_order', args);
   if (error) fail(error);
   return toOrder(row as Row);
 }
@@ -325,6 +354,37 @@ export async function getAllOrders() {
   const { data, error } = await supabase.from('orders').select('*').order('created_at', { ascending: false });
   if (error) fail(error);
   return data.map(toOrder);
+}
+
+// Возврат: сервер проверяет, что до сеанса больше 30 минут, освобождает места
+export async function refundOrder(id: string) {
+  const { data, error } = await supabase.rpc('refund_order', { p_order: id });
+  if (error) fail(error);
+  return toOrder(data as Row);
+}
+
+// ---------- PROMO ----------
+export async function checkPromo(code: string): Promise<number> {
+  const { data, error } = await supabase.rpc('check_promo', { p_code: code });
+  if (error) fail(error);
+  return data as number;
+}
+
+export async function getPromos() {
+  const { data, error } = await supabase.from('promo_codes').select('*').order('created_at', { ascending: false });
+  if (error) fail(error);
+  return data.map(toPromo);
+}
+
+export async function savePromo(p: Omit<PromoCode, 'uses'>, isNew: boolean) {
+  const row = { code: p.code.trim().toUpperCase(), percent: p.percent, active: p.active, expires_at: p.expiresAt, max_uses: p.maxUses };
+  const { error } = isNew ? await supabase.from('promo_codes').insert(row) : await supabase.from('promo_codes').update(row).eq('code', row.code);
+  if (error) fail(error);
+}
+
+export async function deletePromo(code: string) {
+  const { error } = await supabase.from('promo_codes').delete().eq('code', code);
+  if (error) fail(error);
 }
 
 export async function setOrderStatus(id: string, status: OrderStatus) {
