@@ -23,7 +23,15 @@ const en: Dict = {
   bot: { title: 'Movie Guide', subtitle: 'I’ll find a movie for your mood', launcher: 'Recommend a movie', open: 'Open chat: recommend a movie', reset: 'Start over', placeholder: 'E.g. something funny for tonight', send: 'Send', typing: 'Movie Guide is typing', quick: 'Quick replies', hello: 'Hi! I’m your Movie Guide 🎬 Tell me your mood and I’ll find a movie and the next showtime.', today: 'You can still make it today — tap a time to pick seats:', nothingToday: 'No more showtimes today. Ask about tomorrow or pick a genre.', noToday: 'Nothing like that today — here are the nearest showtimes:', online: 'Watch at home: an online ticket is {{price}} som for {{hours}} hours.', top: 'Top rated by viewers:', random: 'How about this one?', noMore: 'Nothing else fits — try another mood.', unknown: 'I didn’t quite get that 🙂 Pick an option below or type something like “something scary” or “with kids today”.', thanks: 'Happy to help! Enjoy the movie 🍿', help: 'I recommend movies by mood and genre, show the next showtimes and movies to watch at home. Just tell me what you feel like.', error: 'Couldn’t load movies — please try again.', buy: 'Pick seats', watch: 'Watch online', noSession: 'No showtimes yet', r: { comedy: 'For a good laugh:', horror: 'For thrill seekers:', family: 'For the whole family:', scifi: 'Sci-fi:', date: 'For a date:', action: 'Action:', adventure: 'Adventure:', fantasy: 'Fantasy:', drama: 'Something to think about:' }, q: { more: '➕ More', today: '🌙 What’s on today', comedy: '😂 Something funny', horror: '😱 Something scary', family: '👨‍👩‍👧 With kids', date: '💞 Date night', scifi: '🚀 Sci-fi', action: '💥 Action', online: '🏠 Watch at home', random: '🎲 Surprise me' } },
   status: { new: 'New', paid: 'Paid', done: 'Completed', cancelled: 'Cancelled' },
   notFound: { title: 'Page not found', text: 'Looks like this showtime is over', home: 'Go home' },
-  footer: { about: 'Online cinema with seat booking, snack bar and e-tickets.', address: 'Bishkek, Chui Ave 155', rights: 'All rights reserved' },
+  footer: { about: 'Online cinema with seat booking, snack bar and e-tickets.', address: 'Bishkek, Chui Ave 155', rights: 'All rights reserved', privacy: 'Privacy' },
+  privacy: {
+    title: 'Privacy and terms',
+    updated: 'Updated December 22, 2026',
+    p1: 'CineKG is a student online cinema project. We store only what the site needs to work: name, email, phone, orders, reviews and favorites.',
+    p2: 'When you sign in with Google, we receive only your name, email and avatar. Your Google password is never shared with us.',
+    p3: 'Data is stored in a Supabase database and is not shared with third parties. Payment is a demo: card details are never sent anywhere.',
+    p4: 'To delete your account and data, message us on Telegram @cinekg.',
+  },
 };
 
 export default en;

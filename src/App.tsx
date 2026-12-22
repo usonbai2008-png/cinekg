@@ -22,6 +22,7 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const OnlinePage = lazy(() => import('./pages/OnlinePage'));
 const WatchPage = lazy(() => import('./pages/WatchPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const DashboardPage = lazy(() => import('./pages/admin/DashboardPage'));
 const ProductsPage = lazy(() => import('./pages/admin/ProductsPage'));
 const SessionsPage = lazy(() => import('./pages/admin/SessionsPage'));
@@ -42,6 +43,7 @@ const router = createBrowserRouter([
       { path: '/favorites', element: <FavoritesPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
+      { path: '/privacy', element: <PrivacyPage /> },
       {
         element: <PrivateRoute />,
         children: [

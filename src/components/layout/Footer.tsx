@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MapPin, Phone, Send } from 'lucide-react';
 import { Logo } from './Logo';
@@ -20,7 +21,7 @@ export function Footer() {
         </div>
       </div>
       <div className="container footer__bottom muted">
-        © {new Date().getFullYear()} CineKG. {t('footer.rights')}
+        © {new Date().getFullYear()} CineKG. {t('footer.rights')} · <Link to="/privacy">{t('footer.privacy')}</Link>
       </div>
     </footer>
   );

@@ -1171,3 +1171,16 @@
 .admin-actions {
   max-width: 100%;
 }
+
+/* ============ Конфиденциальность ============ */
+.privacy {
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.privacy__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
