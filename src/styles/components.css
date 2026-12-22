@@ -8,8 +8,11 @@
   border-bottom: 1px solid transparent;
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), transparent);
 }
-[data-theme='light'] .header:not(.header--scrolled) {
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.7), transparent);
+/* В светлой теме шапка всегда «стеклянная»: тёмный текст меню читается и над тёмными афишами */
+[data-theme='light'] .header {
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(160%);
+  border-bottom-color: var(--border);
 }
 .header--scrolled {
   background: var(--glass);
@@ -304,6 +307,11 @@
   background: linear-gradient(90deg, rgba(8, 8, 13, 0.95) 0%, rgba(8, 8, 13, 0.6) 45%, transparent 75%),
     linear-gradient(0deg, var(--bg) 0%, transparent 40%);
 }
+/* светлая тема: под текстом афиши остаётся тёмная подложка, в цвет фона уходит только нижняя кромка */
+[data-theme='light'] .hero__shade {
+  background: linear-gradient(90deg, rgba(8, 8, 13, 0.95) 0%, rgba(8, 8, 13, 0.6) 45%, transparent 75%),
+    linear-gradient(0deg, var(--bg) 0, rgba(8, 8, 13, 0.7) 40px, transparent 50%);
+}
 .hero__content {
   position: relative;
   z-index: 1;
@@ -491,7 +499,8 @@
   backdrop-filter: blur(8px);
 }
 .score--good {
-  background: rgba(61, 214, 165, 0.85);
+  background: rgba(61, 214, 165, 0.92);
+  color: #04291c; /* белый на мятном почти не читается */
 }
 .score--mid {
   background: rgba(255, 181, 71, 0.9);
@@ -1428,22 +1437,22 @@
 }
 
 /* ============ Промокод, возврат, настройки профиля ============ */
-.promo {
+.promo-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin-bottom: 12px;
 }
-.promo__row {
+.promo-field__row {
   display: flex;
   gap: 8px;
 }
-.promo__row .input {
+.promo-field__row .input {
   flex: 1;
   min-width: 0;
   text-transform: uppercase;
 }
-.promo--applied {
+.promo-field--applied {
   flex-direction: row;
   align-items: center;
   gap: 10px;
@@ -1452,7 +1461,7 @@
   background: rgba(61, 214, 165, 0.12);
   color: var(--green);
 }
-.promo--applied span {
+.promo-field--applied span {
   flex: 1;
   color: var(--text);
 }

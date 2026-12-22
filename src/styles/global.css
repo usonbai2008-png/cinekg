@@ -26,7 +26,7 @@
   --hover: rgba(16, 16, 40, 0.05);
   --glass: rgba(255, 255, 255, 0.72);
   --shadow: 0 20px 50px -24px rgba(30, 30, 60, 0.25);
-  --seat: #dcdce6;
+  --seat: #cdcedb;
   color-scheme: light;
 }
 
@@ -509,4 +509,13 @@ button.chip:hover {
   .btn--lg {
     padding: 13px 20px;
   }
+}
+
+/* Светлая тема: яркие зелёный и янтарный плохо читаются на белом — берём темнее */
+html[data-theme='light'] {
+  --green: #0b8a63;
+  --amber: #b8730a;
+}
+[data-theme='light'] .chip--accent {
+  color: #d01f3c;
 }

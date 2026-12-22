@@ -89,8 +89,9 @@
   inset: 0;
   background: linear-gradient(0deg, var(--bg) 0%, rgba(8, 8, 13, 0.75) 45%, rgba(8, 8, 13, 0.55) 100%);
 }
+/* светлая тема: афиша остаётся тёмной (белый текст на ней читается), в цвет фона уходит только нижняя кромка */
 [data-theme='light'] .details-hero__shade {
-  background: linear-gradient(0deg, var(--bg) 0%, rgba(8, 8, 13, 0.7) 55%, rgba(8, 8, 13, 0.5) 100%);
+  background: linear-gradient(0deg, var(--bg) 0, rgba(8, 8, 13, 0.85) 36px, rgba(8, 8, 13, 0.75) 50%, rgba(8, 8, 13, 0.55) 100%);
 }
 .details-hero__inner {
   position: relative;
@@ -423,10 +424,12 @@
   background: var(--gradient);
   box-shadow: 0 6px 16px -4px rgba(255, 61, 90, 0.8);
 }
+/* занятое место — пустой контур с крестиком: отличается от свободного в обеих темах */
 .seat--sold,
 .seat--held {
-  background: var(--muted);
-  opacity: 0.3;
+  background: transparent;
+  border: 1.5px dashed var(--muted);
+  opacity: 0.6;
   cursor: not-allowed;
 }
 .seat--sold::after,

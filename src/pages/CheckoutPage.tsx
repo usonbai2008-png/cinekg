@@ -25,7 +25,7 @@ export default function CheckoutPage() {
   const total = useAppSelector(selectCartTotal);
   const [createOrder, { isLoading }] = useCreateOrderMutation();
 
-  const [form, setForm] = useState({ name: user.name, phone: '+996 ', email: user.email, card: '', expiry: '', cvc: '' });
+  const [form, setForm] = useState({ name: user.name, phone: v.KG_PREFIX, email: user.email, card: '', expiry: '', cvc: '' });
   const [payment, setPayment] = useState<'card' | 'cash'>('card');
   const [promo, setPromo] = useState<AppliedPromo | null>(null);
   const discount = promo ? Math.floor((total * promo.percent) / 100) : 0; // так же считает сервер
@@ -39,9 +39,11 @@ export default function CheckoutPage() {
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     let val = e.target.value;
     if (k === 'card') val = formatCard(val);
+    if (k === 'phone') val = val.replace(/\D/g, '').length <= 3 ? v.KG_PREFIX : v.formatPhone(val);
     if (k === 'expiry') val = formatExpiry(val);
     if (k === 'cvc') val = val.replace(/\D/g, '').slice(0, 3);
     setForm((f) => ({ ...f, [k]: val }));
+    setErrors((er) => ({ ...er, [k]: undefined })); // поле исправляют — старую ошибку убираем
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -79,7 +81,7 @@ export default function CheckoutPage() {
             <h3>{t('checkout.contacts')}</h3>
             <div className="form-grid">
               <FormField label={t('checkout.name')} name="name" value={form.name} onChange={set('name')} error={errors.name} icon={<User size={17} />} />
-              <FormField label={t('checkout.phone')} name="phone" value={form.phone} onChange={set('phone')} error={errors.phone} icon={<Phone size={17} />} inputMode="tel" />
+              <FormField label={t('checkout.phone')} name="phone" value={form.phone} onChange={set('phone')} error={errors.phone} icon={<Phone size={17} />} inputMode="tel" autoComplete="tel" placeholder="+996 555 123 456" maxLength={16} />
               <FormField label={t('checkout.email')} name="email" type="email" value={form.email} onChange={set('email')} error={errors.email} icon={<Mail size={17} />} />
             </div>
           </div>

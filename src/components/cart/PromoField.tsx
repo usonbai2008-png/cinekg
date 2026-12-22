@@ -38,7 +38,7 @@ export function PromoField({ value, onChange }: Props) {
 
   if (value) {
     return (
-      <div className="promo promo--applied">
+      <div className="promo-field promo-field--applied">
         <BadgePercent size={18} />
         <span>
           <b>{value.code}</b> · {t('promo.applied', { percent: value.percent })}
@@ -51,8 +51,8 @@ export function PromoField({ value, onChange }: Props) {
   }
 
   return (
-    <div className="promo">
-      <div className="promo__row">
+    <div className="promo-field">
+      <div className="promo-field__row">
         <input
           className="input"
           value={code}
