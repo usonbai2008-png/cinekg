@@ -597,7 +597,8 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 6px 16px;
   margin-bottom: 20px;
   font-size: clamp(1.3rem, 2.4vw, 1.8rem);
 }

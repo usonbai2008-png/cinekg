@@ -24,7 +24,7 @@ export type Intent =
 const MOOD_GENRES: Record<Mood, number[]> = {
   comedy: [35],
   horror: [27, 53],
-  family: [16, 10751],
+  family: [10751], // только «семейный»: мультфильмы (16) бывают и для взрослых
   scifi: [878],
   date: [10749, 35, 18],
   action: [28],
