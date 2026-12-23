@@ -46,7 +46,7 @@ npm run build      # продакшн-сборка
 | Требование | Где реализовано |
 |---|---|
 | **Онлайн-просмотр** | `pages/OnlinePage.tsx`, `pages/WatchPage.tsx`, свой плеер `components/online/VideoPlayer.tsx`: онлайн-билет 199 сом на 48 часов, перемотка, скорость, полный экран, горячие клавиши, «продолжить с того же места» (прогресс в базе) |
-| **База данных** | Supabase PostgreSQL: схема и правила доступа в `supabase/migrations/001_schema.sql`, залы и сеансы в `supabase/migrations/002_sessions.sql`, возвраты и промокоды в `supabase/migrations/003_refunds_promo.sql`, начальные данные в `supabase/seed.sql`, клиент в `services/backend.ts` |
+| **База данных** | Supabase PostgreSQL: схема и правила доступа в `supabase/migrations/001_schema.sql`, залы и сеансы в `supabase/migrations/002_sessions.sql`, возвраты и промокоды в `supabase/migrations/003_refunds_promo.sql`, ночное продление без демо-фильмов в `supabase/migrations/004_extend_real_movies.sql`, начальные данные в `supabase/seed.sql`, клиент в `services/backend.ts` |
 | Корзина | `features/cart/cartSlice.ts`, `pages/CartPage.tsx` |
 | Бронь / покупка билета | `pages/BookingPage.tsx`, `components/booking/SeatMap.tsx` — схема зала, бронь места на 10 минут (серверная функция `hold_seat`, два человека не займут одно место) |
 | Регистрация / логин | `pages/LoginPage.tsx`, `pages/RegisterPage.tsx`, `features/auth/authSlice.ts` |

@@ -96,7 +96,7 @@ export async function fetchMovie(id: number, lang: string): Promise<MovieDetails
     ...mapMovie(d),
     runtime: d.runtime ?? 0,
     genres: d.genres ?? [],
-    tagline: d.tagline ?? '',
+    tagline: (d.tagline ?? '').replace(/^[«»"“”„\s]+|[«»"“”\s]+$/g, ''), // кавычки добавляет страница фильма
     trailerKey: trailer?.key ?? null,
     cast: (d.credits?.cast ?? []).slice(0, 12).map((c: any) => ({
       id: c.id,
