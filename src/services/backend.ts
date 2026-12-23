@@ -293,7 +293,14 @@ export async function deleteSession(id: string) {
 }
 
 // Заполнить расписание на несколько дней вперёд (функция generate_schedule в базе)
+const isDemoMovie = (id: number) => id >= 9000 && id < 9100; // встроенные фильмы из api/mockMovies.ts
 export async function generateSchedule(movies: { id: number; title: string; poster: string; runtime?: number }[], days: number) {
+  // Каталог уже настоящий (TMDB) — убираем демо-сеансы, иначе они занимают все слоты.
+  // Сеансы с проданными билетами база удалить не даст (RLS), они останутся.
+  if (movies.length && !movies.some((m) => isDemoMovie(m.id))) {
+    const { error } = await supabase.from('sessions').delete().gte('movie_id', 9000).lt('movie_id', 9100);
+    if (error) fail(error);
+  }
   const { data, error } = await supabase.rpc('generate_schedule', { p_movies: movies, p_days: days });
   if (error) fail(error);
   return data as number;
