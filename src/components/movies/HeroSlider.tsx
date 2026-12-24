@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Info, Star, Ticket } from 'lucide-react';
 import type { Movie } from '../../types';
+import { useImageLoaded } from '../../hooks/useImageLoaded';
 import { Skeleton } from '../ui/Skeleton';
+import { HeroBackdrop } from './HeroBackdrop';
 
 const INTERVAL = 7000;
 
@@ -18,6 +20,9 @@ export function HeroSlider({ movies }: { movies?: Movie[] }) {
     const id = setInterval(() => setIndex((i) => (i + 1) % slides.length), INTERVAL);
     return () => clearInterval(id);
   }, [slides.length, index]);
+
+  // следующий кадр загружаем заранее, пока показывается текущий
+  useImageLoaded(slides[(index + 1) % slides.length]?.backdrop);
 
   if (!slides.length) {
     return (
@@ -36,15 +41,7 @@ export function HeroSlider({ movies }: { movies?: Movie[] }) {
   return (
     <section className="hero">
       <AnimatePresence mode="sync">
-        <motion.div
-          key={m.id}
-          className="hero__bg"
-          style={{ backgroundImage: `url(${m.backdrop})` }}
-          initial={{ opacity: 0, scale: 1.08 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 1.2 }}
-        />
+        <HeroBackdrop key={m.id} url={m.backdrop} />
       </AnimatePresence>
       <div className="hero__shade" />
 

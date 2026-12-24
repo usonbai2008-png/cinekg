@@ -301,6 +301,17 @@
   background-size: cover;
   background-position: center 20%;
 }
+.hero__bg-full {
+  position: absolute;
+  inset: 0;
+  background-size: inherit;
+  background-position: inherit;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.hero__bg-full.is-loaded {
+  opacity: 1;
+}
 .hero__shade {
   position: absolute;
   inset: 0;
