@@ -286,9 +286,11 @@
 }
 
 /* ============ Hero ============ */
+/* афиша начинается под шапкой, иначе шапка закрывает головы актёров */
 .hero {
   position: relative;
-  min-height: min(88vh, 820px);
+  margin-top: var(--header-h);
+  min-height: calc(min(88vh, 820px) - var(--header-h));
   display: flex;
   align-items: flex-end;
   overflow: hidden;
@@ -299,7 +301,8 @@
   position: absolute;
   inset: 0;
   background-size: cover;
-  background-position: center 20%;
+  background-position: center top;
+  transform-origin: top;
 }
 .hero__bg-full {
   position: absolute;
@@ -407,7 +410,7 @@
     display: none;
   }
   .hero {
-    min-height: 78vh;
+    min-height: calc(78vh - var(--header-h));
   }
 }
 
