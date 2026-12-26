@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
-import mark from '../../assets/logo.png';
 
+// Логотип — билет в кино: вырезы по бокам и линия отрыва перед KG
 export function Logo() {
   return (
     <Link to="/" className="logo" aria-label="CineKG">
-      <img className="logo__mark" src={mark} alt="" width={38} height={38} />
-      <span>
-        Cine<span className="logo__accent">KG</span>
+      <span className="logo__ticket" aria-hidden="true">
+        <span>Cine</span>
+        <span className="logo__stub">KG</span>
       </span>
     </Link>
   );
