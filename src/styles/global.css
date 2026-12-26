@@ -485,10 +485,19 @@ button.chip:hover {
 }
 
 /* ============ Адаптив ============ */
-.burger {
+.burger,
+.only-phone {
   display: none;
 }
-/* полное меню в шапке помещается только на широком экране */
+@media (max-width: 720px) {
+  .hide-phone {
+    display: none !important;
+  }
+  .only-phone {
+    display: inline-grid;
+  }
+}
+/* вход, профиль и иконка избранного помещаются в шапку только на широком экране, иначе они в бургере */
 @media (max-width: 1120px) {
   .hide-mobile {
     display: none !important;

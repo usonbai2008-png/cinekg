@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -9,7 +10,7 @@ export const NAV = [
   { to: '/favorites', key: 'nav.favorites' },
 ];
 
-export function NavLinks({ className = 'nav', onNavigate }: { className?: string; onNavigate?: () => void }) {
+export function NavLinks({ className = 'nav', onNavigate, children }: { className?: string; onNavigate?: () => void; children?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <nav className={className}>
@@ -18,6 +19,7 @@ export function NavLinks({ className = 'nav', onNavigate }: { className?: string
           {t(n.key)}
         </NavLink>
       ))}
+      {children}
     </nav>
   );
 }

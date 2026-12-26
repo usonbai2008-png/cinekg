@@ -7,7 +7,7 @@ import { Logo } from './Logo';
 import { NavLinks } from './NavLinks';
 import { LangSwitcher } from './LangSwitcher';
 import { ThemeToggle } from './ThemeToggle';
-import { CartButton } from './CartButton';
+import { CartButton, CartNavLink } from './CartButton';
 import { UserMenu } from './UserMenu';
 import { MobileMenu } from './MobileMenu';
 
@@ -28,9 +28,11 @@ export function Header() {
       <header className={`header ${scrolled ? 'header--scrolled' : ''}`}>
         <div className="container header__inner">
           <Logo />
-          <NavLinks className="nav hide-mobile" />
+          <NavLinks className="nav hide-phone">
+            <CartNavLink />
+          </NavLinks>
           <div className="header__actions">
-            <span className="hide-mobile">
+            <span className="hide-phone">
               <LangSwitcher />
             </span>
             <ThemeToggle />
