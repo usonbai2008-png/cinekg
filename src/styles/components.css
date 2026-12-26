@@ -33,22 +33,32 @@
 }
 
 .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   flex-shrink: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.3rem;
+  letter-spacing: -0.03em;
 }
 .logo img {
   display: block;
-  height: 52px;
-  width: auto;
-  border-radius: 12px;
 }
-@media (max-width: 380px) {
-  .logo img {
-    height: 44px;
-  }
+.logo__accent {
+  color: #ffc93c;
+}
+[data-theme='light'] .logo__accent {
+  color: #c8102e;
 }
 @media (max-width: 340px) {
+  .logo {
+    gap: 7px;
+    font-size: 1.1rem;
+  }
   .logo img {
-    height: 36px;
+    width: 34px;
+    height: 34px;
   }
 }
 
