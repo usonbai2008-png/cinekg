@@ -2,6 +2,26 @@
 <html lang="ru" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Сразу после деплоя файл новой версии может ещё не отдаваться: перезагружаем страницу, но не чаще раза в 10 секунд
+      (function () {
+        function retry() {
+          try {
+            var last = Number(sessionStorage.getItem('cinekg:reload') || 0);
+            if (Date.now() - last < 10000) return;
+            sessionStorage.setItem('cinekg:reload', String(Date.now()));
+          } catch (e) {
+            return;
+          }
+          setTimeout(function () { location.reload(); }, 1500);
+        }
+        addEventListener('error', function (e) {
+          var el = e.target;
+          if (el && (el.tagName === 'LINK' || el.tagName === 'SCRIPT') && /\/assets\//.test(el.href || el.src)) retry();
+        }, true);
+        addEventListener('vite:preloadError', retry);
+      })();
+    </script>
     <link rel="icon" type="image/png" sizes="96x96" href="/src/assets/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
