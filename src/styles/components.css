@@ -43,15 +43,17 @@
   letter-spacing: -0.03em;
 }
 .logo__mark {
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
 }
-.logo__mark,
+/* на белом жёлтые лучи теряются — тонкий красный контур */
+[data-theme='light'] .logo__mark {
+  filter: drop-shadow(0 0 0.6px #c8102e) drop-shadow(0 0 0.6px #c8102e);
+}
 .logo__accent {
   color: #ffc93c;
 }
-[data-theme='light'] .logo__mark,
 [data-theme='light'] .logo__accent {
   color: #c8102e;
 }
@@ -131,8 +133,8 @@
     font-size: clamp(0.95rem, 2vw, 1.3rem);
   }
   .header .logo__mark {
-    width: clamp(32px, 4.4vw, 42px);
-    height: clamp(32px, 4.4vw, 42px);
+    width: clamp(32px, 4.4vw, 38px);
+    height: clamp(32px, 4.4vw, 38px);
   }
   .nav {
     flex: 0 1 620px;
