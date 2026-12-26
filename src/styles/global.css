@@ -488,7 +488,8 @@ button.chip:hover {
 .burger {
   display: none;
 }
-@media (max-width: 900px) {
+/* полное меню в шапке помещается только на широком экране */
+@media (max-width: 1120px) {
   .hide-mobile {
     display: none !important;
   }

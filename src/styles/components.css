@@ -33,29 +33,23 @@
 }
 
 .logo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.3rem;
-  letter-spacing: -0.03em;
+  flex-shrink: 0;
 }
-.logo__icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  display: grid;
-  place-items: center;
-  background: var(--gradient);
-  color: #fff;
-  box-shadow: 0 8px 20px -6px rgba(255, 61, 90, 0.7);
+.logo img {
+  display: block;
+  height: 52px;
+  width: auto;
+  border-radius: 12px;
 }
-.logo__accent {
-  background: var(--gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+@media (max-width: 380px) {
+  .logo img {
+    height: 44px;
+  }
+}
+@media (max-width: 340px) {
+  .logo img {
+    height: 36px;
+  }
 }
 
 .nav {

@@ -24,27 +24,30 @@ export function Header() {
   }, []);
 
   return (
-    <header className={`header ${scrolled ? 'header--scrolled' : ''}`}>
-      <div className="container header__inner">
-        <Logo />
-        <NavLinks className="nav hide-mobile" />
-        <div className="header__actions">
-          <span className="hide-mobile">
-            <LangSwitcher />
-          </span>
-          <ThemeToggle />
-          <Link to="/favorites" className="icon-btn badge-wrap hide-mobile" aria-label="favorites">
-            <Heart size={19} />
-            {favCount > 0 && <span className="badge">{favCount}</span>}
-          </Link>
-          <CartButton />
-          <UserMenu />
-          <button className="icon-btn burger" onClick={() => dispatch(setMenu(true))} aria-label="menu">
-            <Menu size={22} />
-          </button>
+    <>
+      <header className={`header ${scrolled ? 'header--scrolled' : ''}`}>
+        <div className="container header__inner">
+          <Logo />
+          <NavLinks className="nav hide-mobile" />
+          <div className="header__actions">
+            <span className="hide-mobile">
+              <LangSwitcher />
+            </span>
+            <ThemeToggle />
+            <Link to="/favorites" className="icon-btn badge-wrap hide-mobile" aria-label="favorites">
+              <Heart size={19} />
+              {favCount > 0 && <span className="badge">{favCount}</span>}
+            </Link>
+            <CartButton />
+            <UserMenu />
+            <button className="icon-btn burger" onClick={() => dispatch(setMenu(true))} aria-label="menu">
+              <Menu size={22} />
+            </button>
+          </div>
         </div>
-      </div>
+      </header>
+      {/* меню вне шапки: backdrop-filter шапки иначе запирает position: fixed внутри неё */}
       <MobileMenu />
-    </header>
+    </>
   );
 }
